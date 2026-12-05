@@ -1,0 +1,96 @@
+/* PRISM unified stylesheet — Navy + Cyan
+   Supports original prototype and group Module 2 classes. */
+:root {
+  --ink:#172033; --nav:#101827; --cyan:#16b8c6; --paper:#f5f7fb;
+  --line:#e5e9f1; --muted:#64748b; --white:#fff;
+  --bg:var(--paper); --card:#fff; --side:var(--nav); --accent:var(--cyan);
+  --ok:#187343; --ok-bg:#dcf7e9; --warn:#a3560a; --warn-bg:#fff0db;
+  --bad:#af3030; --bad-bg:#ffe4e4;
+}
+/* Preserve a consistent accent regardless of logged-in role */
+body.role-admin,body.role-sales,body.role-technician { --accent:var(--cyan); }
+*,*::before,*::after { box-sizing:border-box; }
+html { min-height:100%; }
+body { margin:0; min-height:100vh; width:100%; font-family:'DM Sans',system-ui,sans-serif; background:var(--bg); color:var(--ink); }
+a { color:inherit; text-decoration:none; }
+button,input,select,textarea { font:inherit; }
+button { cursor:pointer; }
+button:disabled { opacity:.55; cursor:not-allowed; }
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible { outline:3px solid rgba(22,184,198,.35); outline-offset:2px; }
+.hidden { display:none!important; }
+.muted { color:var(--muted); }
+.center { text-align:center; }
+.mono { font-family:'Space Mono',monospace; font-size:12px; }
+.eyebrow { color:var(--muted); font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.12em; margin:0; }
+
+/* Shared brand */
+.brand { display:flex; align-items:center; gap:0; font-family:'Space Mono',monospace; letter-spacing:.08em; color:#fff; font-weight:700; }
+.mark,.brand .mark { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:8px; background:var(--cyan); color:#07121d; margin-right:8px; flex-shrink:0; font-family:'Space Mono',monospace; }
+
+/* Login: supports prototype .login and group .login-body */
+.login,.login-body,#login-view.login { min-height:100vh; width:100%; display:grid; place-items:center; padding:24px; background:radial-gradient(circle at 20% 20%,#203553 0%,#101827 38%,#07111e 100%); }
+.login-card,#login-view .login-card { width:min(520px,100%); margin:0 auto; padding:38px; background:#fff; border-radius:22px; box-shadow:0 30px 80px rgba(0,0,0,.35); }
+.login-card .brand { justify-content:center; color:var(--ink); margin-bottom:22px; }
+.login-card .mark { width:36px; height:36px; font-size:1.1rem; }
+.login-card h1 { line-height:1.3; }
+#login-form { width:100%; text-align:left; }
+#login-form .label { display:block; margin-bottom:8px; font-size:.82rem; font-weight:700; color:#536174; }
+#login-form .field { display:block; width:100%; min-height:46px; padding:12px 13px; background:#fff; border:1px solid #dce2ea; border-radius:9px; color:var(--ink); }
+#login-form .field:focus { border-color:var(--cyan); outline:3px solid rgba(22,184,198,.15); outline-offset:0; }
+#login-form #login-feedback { min-height:20px; text-align:center; font-size:.85rem; }
+#login-form button[type=submit] { width:100%; min-height:46px; display:flex; align-items:center; justify-content:center; background:var(--cyan); color:#05242a; border:0; border-radius:9px; font-weight:700; }
+#login-form button[type=submit]:hover { background:#0fa7b5; }
+.role-btn { display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:#f8fafc; border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-top:10px; cursor:pointer; font-size:14px; }
+.role-btn:hover { border-color:var(--cyan); background:#effbfc; }
+.role-btn span { flex:1; display:flex; flex-direction:column; }
+.role-btn small { color:var(--muted); }
+
+/* Layout: group grid and prototype flex both share class names */
+.shell { min-height:100vh; width:100%; display:flex; }
+.side { width:252px; flex-shrink:0; background:var(--nav); color:#d8e1ef; padding:24px 14px; display:flex; flex-direction:column; min-height:100vh; }
+.side .brand { color:#fff; }
+.main { flex:1; width:100%; min-width:0; padding:28px clamp(16px,4vw,52px); }
+.top { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:18px; margin-bottom:25px; }
+.nav { display:flex; align-items:center; gap:11px; width:100%; padding:11px 12px; margin:2px 0; border:0; border-radius:9px; background:transparent; color:#9eabbd; text-align:left; font-size:.88rem; font-weight:500; }
+.nav:hover,.nav.active { background:#1d2a3d; color:#fff; }
+.nav svg { flex-shrink:0; }
+
+/* Cards, metrics, statistics */
+.card { background:#fff; border:1px solid var(--line); border-radius:15px; box-shadow:0 7px 20px rgba(20,32,51,.04); }
+/* Group module expects card padding; prototype uses Tailwind padding classes.
+   Restrict default padding to group-style card contents without Tailwind p-* classes. */
+.card:not([class*="p-"]) { padding:18px; margin-bottom:18px; }
+.stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; margin-bottom:18px; }
+.stats .card { margin-bottom:0; }
+.stat b { display:block; font-size:26px; margin-top:6px; }
+.metric { padding:19px; min-height:130px; position:relative; overflow:hidden; }
+.metric svg { position:absolute; right:16px; bottom:15px; color:#c8eaf0; }
+.value { font-size:2rem; line-height:1; font-weight:700; margin-top:10px; }
+.h2 { font-size:17px; margin:0 0 14px; }
+
+/* Buttons: .btn alone for group, .btn.primary for prototype */
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:7px; background:var(--cyan); color:#05242a; border:0; border-radius:9px; padding:10px 13px; font-weight:700; font-size:.84rem; text-decoration:none; }
+.btn:hover { background:#0fa7b5; }
+.btn.primary,.primary { background:var(--cyan); color:#05242a; }
+.btn.primary:hover,.primary:hover { background:#0fa7b5; }
+.btn.secondary,.secondary { background:#edf2f6; color:#334155; }
+.btn.secondary:hover { background:#e2e8f0; }
+.btn.danger,.danger { background:#d64747; color:#fff; }
+.btn.danger:hover { background:#bb3535; }
+.btn.sm { padding:6px 10px; font-size:13px; border-radius:8px; }
+.quiet { background:transparent; border:0; border-radius:8px; color:#506075; padding:7px; }
+.quiet:hover { color:#0d7e8a; background:#edf9fa; }
+.selected-add-part,.users-add-button,.repairs-create-button { height:42px; }
+.selected-add-part { box-shadow:0 5px 12px rgba(20,32,51,.16); }
+.stock-add-button { width:30px; height:30px; padding:0; border:1px solid #b9e8ed; border-radius:9px; background:#effbfc; color:#0d7e8a; font-size:1.2rem; line-height:1; font-weight:700; display:inline-flex; align-items:center; justify-content:center; vertical-align:middle; transition:background .18s,border-color .18s,color .18s,transform .18s; }
+.stock-add-button:hover { background:#d9f5f7; border-color:var(--cyan); color:#075e68; transform:translateY(-1px); }
+
+/* Form controls: support both .field and .input */
+.field,.input { display:block; width:100%; min-width:0; border:1px solid #dce2ea; border-radius:9px; padding:10px 11px; background:#fff; color:#1e293b; font-size:.9rem; }
+.field:focus,.input:focus { border-color:var(--cyan); outline:2px solid rgba(22,184,198,.25); outline-offset:0; }
+.label { display:block; font-size:.76rem; font-weight:700; color:#536174; margin:0 0 6px; }
+textarea.field,textarea.input { min-height:100px; resize:vertical; }
+select.field,select.input { cursor:pointer; }
+.input.sm { width:70px; padding:6px 8px; border-radius:8px; }
+.toolbar { margin-bottom:12px; max-width:380px; }
+.grid-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; }
