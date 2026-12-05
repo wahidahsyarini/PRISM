@@ -93,35 +93,34 @@ function closeModal() {
 function makeNavigation(role) {
 
     const perms = PERMISSIONS[role] || {};
+    const inventoryPage = role === 'Technician'
+        ? 'technician_inventory.php'
+        : role === 'Salesperson'
+            ? 'salesperson_inventory.php'
+            : 'admin_inventory.php';
 
     const items = [
         {
             name: 'Dashboard',
-            href: '/PRISM/PRISM/dashboard.php',
+            href: '/SQA_Prism/dashboard.php',
             icon: 'layout-dashboard',
             allowed: true
         },
         {
             name: 'Users',
-            href: '/PRISM/PRISM/views/M1_UserRoleManagement/users.php',
+            href: '/SQA_Prism/views/M1_UserRoleManagement/users.php',
             icon: 'users',
             allowed: !!perms.users
         },
         {
             name: 'Inventory',
-            href: '/PRISM/PRISM/views/M2_ManageInventory/admin_inventory.php',
+            href: `/SQA_Prism/views/M2_ManageInventory/${inventoryPage}`,
             icon: 'package',
             allowed: !!perms.inventory
         },
         {
-            name: 'Purchasing',
-            href: '/PRISM/PRISM/views/M3_ManagePurchasing/purchasing.php',
-            icon: 'truck',
-            allowed: !!perms.purchasing
-        },
-        {
             name: 'Repairs',
-            href: '/PRISM/PRISM/views/M4_ManageRepairs/repairs.php',
+            href: '/SQA_Prism/views/module_template.php?module=repairs',
             icon: 'wrench',
             allowed: !!perms.repairs
         }

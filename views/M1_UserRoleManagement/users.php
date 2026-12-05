@@ -3,7 +3,7 @@ session_start();
 
 // Check authentication
 if (empty($_SESSION['user_id'])) {
-    header('Location: /PRISM/PRISM/index.php');
+    header('Location: /SQA_Prism/index.php');
     exit;
 }
 
@@ -49,10 +49,10 @@ function safe($value) {
 
     <!-- PRISM Stylesheets -->
     <link rel="stylesheet"
-          href="/PRISM/PRISM/css/style.css">
+          href="/SQA_Prism/css/style.css">
 
     <link rel="stylesheet"
-          href="/PRISM/PRISM/css/users.css">
+          href="/SQA_Prism/css/users.css">
 
     <!-- Lucide Icons -->
     <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js"></script>
@@ -96,7 +96,7 @@ function safe($value) {
 
             <!-- Dashboard -->
             <a class="nav"
-               href="/PRISM/PRISM/dashboard.php">
+               href="/SQA_Prism/dashboard.php">
 
                 <i data-lucide="layout-dashboard"
                    width="18"></i>
@@ -107,7 +107,7 @@ function safe($value) {
 
             <!-- Users -->
             <a class="nav active"
-               href="/PRISM/PRISM/views/M1_UserRoleManagement/users.php">
+               href="/SQA_Prism/views/M1_UserRoleManagement/users.php">
 
                 <i data-lucide="users"
                    width="18"></i>
@@ -118,7 +118,7 @@ function safe($value) {
 
             <!-- Inventory -->
             <a class="nav"
-               href="/PRISM/PRISM/views/M2_ManageInventory/admin_inventory.php">
+               href="/SQA_Prism/views/M2_ManageInventory/admin_inventory.php">
 
                 <i data-lucide="package"
                    width="18"></i>
@@ -127,20 +127,9 @@ function safe($value) {
 
             </a>
 
-            <!-- Purchasing -->
-            <a class="nav"
-               href="/PRISM/PRISM/views/M3_ManagePurchasing/purchasing.php">
-
-                <i data-lucide="truck"
-                   width="18"></i>
-
-                <span class="txt">Purchasing</span>
-
-            </a>
-
             <!-- Repairs -->
             <a class="nav"
-               href="/PRISM/PRISM/views/M4_ManageRepairs/repairs.php">
+               href="/SQA_Prism/views/module_template.php?module=repairs">
 
                 <i data-lucide="wrench"
                    width="18"></i>
@@ -366,10 +355,10 @@ function safe($value) {
 <div id="toast-root" aria-live="polite"></div>
 
 <!-- User Management JavaScript -->
-<script src="/PRISM/PRISM/js/users.js"></script>
+<script src="/SQA_Prism/js/users.js"></script>
 
 <!-- Profile popup -->
-<script src="/PRISM/PRISM/js/profile.js?v=<?= filemtime(__DIR__ . '/../../js/profile.js') ?>"></script>
+<script src="/SQA_Prism/js/profile.js?v=<?= filemtime(__DIR__ . '/../../js/profile.js') ?>"></script>
 
 <!-- Initialize Icons -->
 <script>

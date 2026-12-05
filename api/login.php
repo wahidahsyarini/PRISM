@@ -118,6 +118,13 @@ try {
     $_SESSION['role'] = $user['role'];
     $_SESSION['name'] = $user['name'];
     $_SESSION['username'] = $user['username'];
+    // Keep the same signed-in user available to the inventory and module pages.
+    $_SESSION['inventory_user'] = [
+        'id' => (int)$user['user_id'],
+        'name' => $user['name'],
+        'username' => $user['username'],
+        'role' => $user['role']
+    ];
 
     respond(200, [
         'success' => true,
