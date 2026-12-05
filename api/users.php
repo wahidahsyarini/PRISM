@@ -1,4 +1,3 @@
-
 <?php
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -18,7 +17,7 @@ if (empty($_SESSION['user_id'])) {
     ]);
 }
 
-if (!in_array($_SESSION['role'] ?? '', ['Owner', 'Shop Admin'], true)) {
+if (!in_array($_SESSION['role'] ?? '', ['Shop Admin'], true)) {
     reply(403, [
         'success' => false,
         'message' => 'Access denied.'
@@ -36,11 +35,10 @@ $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 // Read users
 if ($method === 'GET') {
     $sql = "
-        SELECT id, user_code, name, username, email,
-               role, status, initials, last_active
+        SELECT user_id AS id, name, username, email,
+               role, user_status AS status
         FROM users
-        WHERE role <> 'Owner'
-        ORDER BY id DESC
+        ORDER BY user_id DESC
     ";
 
     try {
@@ -49,7 +47,11 @@ if ($method === 'GET') {
         reply(200, [
             'success' => true,
             'csrf' => $_SESSION['users_csrf'],
-            'users' => mysqli_fetch_all($result, MYSQLI_ASSOC)
+            'users' => array_map(function ($user) {
+                $user['user_code'] = sprintf('USR-%04d', $user['id']);
+                $user['status'] = ucfirst(strtolower($user['status']));
+                return $user;
+            }, mysqli_fetch_all($result, MYSQLI_ASSOC))
         ]);
 
     } catch (Throwable $e) {
@@ -87,19 +89,20 @@ if (!is_array($input)) {
 }
 
 $action = $input['action'] ?? '';
+
 $id = filter_var(
     $input['id'] ?? null,
     FILTER_VALIDATE_INT,
     ['options' => ['min_range' => 1]]
 );
 
-// Retrieve one non-Owner user
+// Retrieve one user
 function getUser($link, $id) {
     $stmt = mysqli_prepare(
         $link,
-        "SELECT id, name, role, status
+        "SELECT user_id AS id, name, role, user_status AS status
          FROM users
-         WHERE id = ? AND role <> 'Owner'
+         WHERE user_id = ?
          LIMIT 1"
     );
 
@@ -110,12 +113,11 @@ function getUser($link, $id) {
     $user = mysqli_fetch_assoc($result);
 
     mysqli_stmt_close($stmt);
+
     return $user ?: null;
 }
 
-
-/* Activity Log */
-
+// Activity Log
 if ($action === 'activity') {
 
     if (!$id) {
@@ -135,15 +137,14 @@ if ($action === 'activity') {
     }
 
     try {
-
         $sql = "
             SELECT
                 action,
                 reference AS note,
-                created_at
+                log_created_at AS created_at
             FROM activity_log
             WHERE user_name = ?
-            ORDER BY created_at DESC
+            ORDER BY log_created_at DESC
             LIMIT 100
         ";
 
@@ -179,13 +180,12 @@ if ($action === 'activity') {
             'success' => false,
             'message' => 'Unable to load Activity Log.'
         ]);
-
     }
 }
 
-
 // Delete inactive user only
 if ($action === 'delete') {
+
     if (!$id) {
         reply(400, [
             'success' => false,
@@ -210,7 +210,7 @@ if ($action === 'delete') {
             ]);
         }
 
-        if ($user['status'] !== 'Inactive') {
+        if (strtolower($user['status']) !== 'inactive') {
             reply(403, [
                 'success' => false,
                 'message' => 'Only Inactive users can be deleted.'
@@ -220,15 +220,15 @@ if ($action === 'delete') {
         $stmt = mysqli_prepare(
             $link,
             "DELETE FROM users
-             WHERE id = ?
-               AND status = 'Inactive'
-               AND role <> 'Owner'"
+             WHERE user_id = ?
+               AND LOWER(user_status) = 'inactive'"
         );
 
         mysqli_stmt_bind_param($stmt, 'i', $id);
         mysqli_stmt_execute($stmt);
 
         $affected = mysqli_stmt_affected_rows($stmt);
+
         mysqli_stmt_close($stmt);
 
         if ($affected === 0) {
@@ -244,6 +244,7 @@ if ($action === 'delete') {
         ]);
 
     } catch (Throwable $e) {
+
         error_log($e->getMessage());
 
         reply(409, [
@@ -276,7 +277,11 @@ if (
     strlen($username) > 120 ||
     !filter_var($email, FILTER_VALIDATE_EMAIL) ||
     strlen($email) > 150 ||
-    !in_array($role, ['Shop Admin', 'Technician', 'Salesperson'], true) ||
+    !in_array(
+        $role,
+        ['Shop Admin', 'Technician', 'Salesperson'],
+        true
+    ) ||
     !in_array($status, ['Active', 'Inactive'], true)
 ) {
     reply(400, [
@@ -299,15 +304,11 @@ if (strlen($password) > 4096) {
     ]);
 }
 
-$parts = preg_split('/\s+/', $name);
-$initials = '';
-
-foreach (array_slice($parts, 0, 2) as $part) {
-    $initials .= strtoupper(substr($part, 0, 1));
-}
-
 try {
+
+    // Create user
     if ($action === 'create') {
+
         if ($password === '') {
             reply(400, [
                 'success' => false,
@@ -315,48 +316,37 @@ try {
             ]);
         }
 
-        $hash = password_hash($password, PASSWORD_DEFAULT);
-        $tempCode = 'TMP-' . bin2hex(random_bytes(5));
-
-        mysqli_begin_transaction($link);
+        $hash = password_hash(
+            $password,
+            PASSWORD_DEFAULT
+        );
 
         $stmt = mysqli_prepare(
             $link,
-            "INSERT INTO users
-             (user_code, name, username, email,
-              password_hash, role, status, initials)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+            "INSERT INTO users (
+                name,
+                username,
+                email,
+                password_hash,
+                role,
+                user_status,
+                user_created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, NOW())"
         );
 
         mysqli_stmt_bind_param(
             $stmt,
-            'ssssssss',
-            $tempCode,
+            'ssssss',
             $name,
             $username,
             $email,
             $hash,
             $role,
-            $status,
-            $initials
+            $status
         );
 
         mysqli_stmt_execute($stmt);
-        $newId = mysqli_insert_id($link);
         mysqli_stmt_close($stmt);
-
-        $userCode = sprintf('USR-%04d', $newId);
-
-        $stmt = mysqli_prepare(
-            $link,
-            "UPDATE users SET user_code = ? WHERE id = ?"
-        );
-
-        mysqli_stmt_bind_param($stmt, 'si', $userCode, $newId);
-        mysqli_stmt_execute($stmt);
-        mysqli_stmt_close($stmt);
-
-        mysqli_commit($link);
 
         reply(200, [
             'success' => true,
@@ -364,7 +354,7 @@ try {
         ]);
     }
 
-    // Update
+    // Update user
     if (!$id) {
         reply(400, [
             'success' => false,
@@ -383,7 +373,10 @@ try {
 
     if (
         (int)$id === (int)$_SESSION['user_id'] &&
-        ($role !== $_SESSION['role'] || $status !== 'Active')
+        (
+            $role !== $_SESSION['role'] ||
+            $status !== 'Active'
+        )
     ) {
         reply(403, [
             'success' => false,
@@ -391,37 +384,24 @@ try {
         ]);
     }
 
+    // Update with new password
     if ($password !== '') {
-        $hash = password_hash($password, PASSWORD_DEFAULT);
+
+        $hash = password_hash(
+            $password,
+            PASSWORD_DEFAULT
+        );
 
         $stmt = mysqli_prepare(
             $link,
             "UPDATE users
-             SET name=?, username=?, email=?,
-                 password_hash=?, role=?, status=?, initials=?
-             WHERE id=? AND role <> 'Owner'"
-        );
-
-        mysqli_stmt_bind_param(
-            $stmt,
-            'sssssssi',
-            $name,
-            $username,
-            $email,
-            $hash,
-            $role,
-            $status,
-            $initials,
-            $id
-        );
-
-    } else {
-        $stmt = mysqli_prepare(
-            $link,
-            "UPDATE users
-             SET name=?, username=?, email=?,
-                 role=?, status=?, initials=?
-             WHERE id=? AND role <> 'Owner'"
+             SET name = ?,
+                 username = ?,
+                 email = ?,
+                 password_hash = ?,
+                 role = ?,
+                 user_status = ?
+             WHERE user_id = ?"
         );
 
         mysqli_stmt_bind_param(
@@ -430,9 +410,34 @@ try {
             $name,
             $username,
             $email,
+            $hash,
             $role,
             $status,
-            $initials,
+            $id
+        );
+
+    } else {
+
+        // Update without changing password
+        $stmt = mysqli_prepare(
+            $link,
+            "UPDATE users
+             SET name = ?,
+                 username = ?,
+                 email = ?,
+                 role = ?,
+                 user_status = ?
+             WHERE user_id = ?"
+        );
+
+        mysqli_stmt_bind_param(
+            $stmt,
+            'sssssi',
+            $name,
+            $username,
+            $email,
+            $role,
+            $status,
             $id
         );
     }
@@ -440,7 +445,7 @@ try {
     mysqli_stmt_execute($stmt);
     mysqli_stmt_close($stmt);
 
-    // Keep the current session details consistent
+    // Keep current session information updated
     if ((int)$id === (int)$_SESSION['user_id']) {
         $_SESSION['name'] = $name;
         $_SESSION['username'] = $username;
@@ -452,6 +457,7 @@ try {
     ]);
 
 } catch (Throwable $e) {
+
     if ($action === 'create') {
         try {
             mysqli_rollback($link);

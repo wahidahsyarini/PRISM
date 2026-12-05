@@ -1,13 +1,14 @@
-
 <?php
 session_start();
 
+// Check authentication
 if (empty($_SESSION['user_id'])) {
     header('Location: /PRISM/PRISM/index.php');
     exit;
 }
 
-if (!in_array($_SESSION['role'] ?? '', ['Owner', 'Shop Admin'], true)) {
+// Role-based access control
+if (!in_array($_SESSION['role'] ?? '', ['Shop Admin'], true)) {
     http_response_code(403);
     exit('Access denied.');
 }
@@ -16,163 +17,367 @@ $name = $_SESSION['name'] ?? 'User';
 $role = $_SESSION['role'] ?? '';
 $initials = '';
 
+// Generate user initials
 foreach (array_slice(preg_split('/\s+/', trim($name)), 0, 2) as $part) {
     $initials .= strtoupper(substr($part, 0, 1));
 }
 
+// Prevent XSS
 function safe($value) {
     return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 }
 ?>
+
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PRISM - Users</title>
 
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+    <meta charset="UTF-8">
 
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <link rel="stylesheet" href="/PRISM/PRISM/css/style.css">
-  <link rel="stylesheet" href="/PRISM/PRISM/css/users.css">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
 
-  <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js"></script>
+    <title>PRISM - Users</title>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Mono:wght@700&display=swap"
+          rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+
+    <!-- PRISM Stylesheets -->
+    <link rel="stylesheet"
+          href="/PRISM/PRISM/css/style.css">
+
+    <link rel="stylesheet"
+          href="/PRISM/PRISM/css/users.css">
+
+    <!-- Lucide Icons -->
+    <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js"></script>
+
 </head>
 
 <body>
+
 <div class="shell">
 
-  <aside class="side">
-    <div class="brand text-lg mb-9">
-      <span class="mark">P</span>
-      <span>PRISM</span>
-    </div>
+    <!-- ================= SIDEBAR ================= -->
 
-    <div class="session mb-5 px-2">
-      <span class="text-[10px] font-bold tracking-widest text-slate-500">
-        WORKSPACE
-      </span>
-      <div class="mt-1 text-sm text-white font-semibold">
-        <?= safe($role) ?>
-      </div>
-    </div>
+    <aside class="side">
 
-    <nav id="nav-list" class="flex-1">
-      <a class="nav" href="/PRISM/PRISM/dashboard.php">
-        <i data-lucide="layout-dashboard" width="18"></i>
-        <span>Dashboard</span>
-      </a>
+        <!-- PRISM Logo -->
+        <div class="brand text-lg mb-9">
 
-      <a class="nav active" href="/PRISM/PRISM/views/M1_UserRoleManagement/users.php">
-        <i data-lucide="users" width="18"></i>
-        <span>Users</span>
-      </a>
+            <span class="mark">P</span>
 
-      <a class="nav" href="/PRISM/PRISM/views/M2_ManageInventory/admin_inventory.php">
-        <i data-lucide="package" width="18"></i>
-        <span>Inventory</span>
-      </a>
+            <span>PRISM</span>
 
-      <a class="nav" href="/PRISM/PRISM/purchasing.php">
-        <i data-lucide="truck" width="18"></i>
-        <span>Purchasing</span>
-      </a>
-
-      <a class="nav" href="/PRISM/PRISM/repairs.php">
-        <i data-lucide="wrench" width="18"></i>
-        <span>Repairs</span>
-      </a>
-    </nav>
-
-    <button id="signout-side" class="nav" type="button">
-      <i data-lucide="log-out" width="18"></i>
-      <span>Sign out</span>
-    </button>
-  </aside>
-
-  <main class="main">
-    <header class="top">
-      <div>
-        <p class="eyebrow">
-          <?= $role === 'Owner' ? 'OWNER ACCESS' : 'SHOP ADMIN ACCESS' ?>
-        </p>
-        <h1 class="text-3xl font-bold mt-1">Users</h1>
-      </div>
-
-      <div class="flex gap-2 items-center">
-        <button class="btn secondary" type="button" aria-label="Notifications">
-          <i data-lucide="bell" width="18"></i>
-        </button>
-
-        <div class="btn secondary">
-          <span class="user-avatar"><?= safe($initials) ?></span>
-          <span><?= safe($name) ?></span>
-        </div>
-      </div>
-    </header>
-
-    <section class="card users-panel">
-      <div class="users-toolbar">
-        <div class="users-filters">
-          <input
-            id="user-search"
-            class="field"
-            type="search"
-            placeholder="Search name, username or email"
-          >
-
-          <select id="user-role" class="field">
-            <option value="">All roles</option>
-            <option value="Shop Admin">Shop Admin</option>
-            <option value="Technician">Technician</option>
-            <option value="Salesperson">Salesperson</option>
-          </select>
-
-          <select id="user-status" class="field">
-            <option value="">All statuses</option>
-            <option value="Active">Active</option>
-            <option value="Inactive">Inactive</option>
-          </select>
         </div>
 
-        <button id="add-user" class="btn primary" type="button">
-          <i data-lucide="user-plus" width="17"></i>
-          Add User
+        <!-- Workspace -->
+        <div class="session mb-5 px-2">
+
+            <span class="text-[10px] font-bold tracking-widest text-slate-500">
+                WORKSPACE
+            </span>
+
+            <div class="mt-1 text-sm text-white font-semibold">
+
+                <?= safe($role) ?>
+
+            </div>
+
+        </div>
+
+        <!-- Navigation -->
+        <nav id="nav-list" class="flex-1">
+
+            <!-- Dashboard -->
+            <a class="nav"
+               href="/PRISM/PRISM/dashboard.php">
+
+                <i data-lucide="layout-dashboard"
+                   width="18"></i>
+
+                <span class="txt">Dashboard</span>
+
+            </a>
+
+            <!-- Users -->
+            <a class="nav active"
+               href="/PRISM/PRISM/views/M1_UserRoleManagement/users.php">
+
+                <i data-lucide="users"
+                   width="18"></i>
+
+                <span class="txt">Users</span>
+
+            </a>
+
+            <!-- Inventory -->
+            <a class="nav"
+               href="/PRISM/PRISM/views/M2_ManageInventory/admin_inventory.php">
+
+                <i data-lucide="package"
+                   width="18"></i>
+
+                <span class="txt">Inventory</span>
+
+            </a>
+
+            <!-- Purchasing -->
+            <a class="nav"
+               href="/PRISM/PRISM/views/M3_ManagePurchasing/purchasing.php">
+
+                <i data-lucide="truck"
+                   width="18"></i>
+
+                <span class="txt">Purchasing</span>
+
+            </a>
+
+            <!-- Repairs -->
+            <a class="nav"
+               href="/PRISM/PRISM/views/M4_ManageRepairs/repairs.php">
+
+                <i data-lucide="wrench"
+                   width="18"></i>
+
+                <span class="txt">Repairs</span>
+
+            </a>
+
+        </nav>
+
+        <!-- Sign Out -->
+        <button id="signout-side"
+                class="nav"
+                type="button">
+
+            <i data-lucide="log-out"
+               width="18"></i>
+
+            <span class="txt">Sign out</span>
+
         </button>
-      </div>
 
-      <p id="users-feedback" role="status" aria-live="polite"></p>
+    </aside>
 
-      <div class="table-wrap">
-        <table class="users-table">
-          <thead>
-            <tr>
-              <th>User ID</th>
-              <th>Name</th>
-              <th>Username</th>
-              <th>Email</th>
-              <th>Role</th>
-              <th>Account Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
+    <!-- ================= MAIN CONTENT ================= -->
 
-          <tbody id="users-body">
-            <tr>
-              <td colspan="7" class="text-center py-8">
-                Loading users...
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-  </main>
+    <main class="main">
+
+        <!-- Header -->
+        <header class="top">
+
+            <div>
+
+                <p class="eyebrow">
+
+                    SHOP ADMIN ACCESS
+
+                </p>
+
+                <h1 class="text-3xl font-bold mt-1">
+
+                    Users
+
+                </h1>
+
+            </div>
+
+            <!-- Header Actions -->
+            <div class="flex gap-2 items-center">
+
+                <!-- Notification -->
+                <button class="btn secondary"
+                        type="button"
+                        aria-label="Notifications">
+
+                    <i data-lucide="bell"
+                       width="18"></i>
+
+                </button>
+
+                <!-- User Profile -->
+                <button id="profile-button"
+                        class="btn secondary profile-chip"
+                        type="button">
+
+                    <span id="avatar" class="user-avatar">
+
+                        <?= safe($initials) ?>
+
+                    </span>
+
+                    <span id="profile-name">
+
+                        <?= safe($name) ?>
+
+                    </span>
+
+                    <i data-lucide="chevron-down"
+                       width="15"></i>
+
+                </button>
+
+            </div>
+
+        </header>
+
+        <!-- ================= USER MANAGEMENT ================= -->
+
+        <section class="card users-panel">
+
+            <!-- Toolbar -->
+            <div class="users-toolbar">
+
+                <!-- Search and Filters -->
+                <div class="users-filters">
+
+                    <!-- Search User -->
+                    <input
+                        id="user-search"
+                        class="field"
+                        type="search"
+                        placeholder="Search name, username or email"
+                    >
+
+                    <!-- Role Filter -->
+                    <select id="user-role"
+                            class="field">
+
+                        <option value="">
+                            All roles
+                        </option>
+
+                        <option value="Shop Admin">
+                            Shop Admin
+                        </option>
+
+                        <option value="Technician">
+                            Technician
+                        </option>
+
+                        <option value="Salesperson">
+                            Salesperson
+                        </option>
+
+                    </select>
+
+                    <!-- Status Filter -->
+                    <select id="user-status"
+                            class="field">
+
+                        <option value="">
+                            All statuses
+                        </option>
+
+                        <option value="Active">
+                            Active
+                        </option>
+
+                        <option value="Inactive">
+                            Inactive
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <!-- Add User Button -->
+                <button id="add-user"
+                        class="btn primary"
+                        type="button">
+
+                    <i data-lucide="user-plus"
+                       width="17"></i>
+
+                    Add User
+
+                </button>
+
+            </div>
+
+            <!-- Feedback Message -->
+            <p id="users-feedback"
+               role="status"
+               aria-live="polite">
+            </p>
+
+            <!-- Users Table -->
+            <div class="table-wrap">
+
+                <table class="users-table">
+
+                    <thead>
+
+                        <tr>
+
+                            <th>User ID</th>
+
+                            <th>Name</th>
+
+                            <th>Username</th>
+
+                            <th>Email</th>
+
+                            <th>Role</th>
+
+                            <th>Account Status</th>
+
+                            <th>Actions</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody id="users-body">
+
+                        <tr>
+
+                            <td colspan="7"
+                                class="text-center py-8">
+
+                                Loading users...
+
+                            </td>
+
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+    </main>
+
 </div>
 
+<!-- Modal Container -->
 <div id="overlay-root" class="hidden"></div>
 
+<!-- Toast Container -->
+<div id="toast-root" aria-live="polite"></div>
+
+<!-- User Management JavaScript -->
 <script src="/PRISM/PRISM/js/users.js"></script>
+
+<!-- Profile popup -->
+<script src="/PRISM/PRISM/js/profile.js?v=<?= filemtime(__DIR__ . '/../../js/profile.js') ?>"></script>
+
+<!-- Initialize Icons -->
+<script>
+    if (window.lucide) {
+        lucide.createIcons();
+    }
+</script>
+
 </body>
+
 </html>
