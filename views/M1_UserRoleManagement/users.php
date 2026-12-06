@@ -353,6 +353,11 @@ function safe($value) {
 
             </div>
 
+            <!-- Pagination (20 users per page) -->
+            <nav id="users-pager"
+                 class="flex items-center justify-between gap-3 mt-4 text-sm text-slate-500"
+                 aria-label="User list pages"></nav>
+
         </section>
 
     </main>
@@ -366,7 +371,7 @@ function safe($value) {
 <div id="toast-root" aria-live="polite"></div>
 
 <!-- User Management JavaScript -->
-<script src="/PRISM/PRISM/js/users.js"></script>
+<script src="/PRISM/PRISM/js/users.js?v=<?= filemtime(__DIR__ . '/../../js/users.js') ?>"></script>
 
 <!-- Profile popup -->
 <script src="/PRISM/PRISM/js/profile.js?v=<?= filemtime(__DIR__ . '/../../js/profile.js') ?>"></script>

@@ -1,0 +1,317 @@
+{
+    "run": "2026-12-06 02:14:31",
+    "php": "8.2.12",
+    "results": [
+        {
+            "id": "TS01",
+            "quality": "Security",
+            "title": "Technician types the Users page address into the browser",
+            "expected": "HTTP 403 Access denied",
+            "actual": "HTTP 403",
+            "pass": true
+        },
+        {
+            "id": "TS02",
+            "quality": "Security",
+            "title": "Salesperson types the Users page address into the browser",
+            "expected": "HTTP 403 Access denied",
+            "actual": "HTTP 403",
+            "pass": true
+        },
+        {
+            "id": "TS03",
+            "quality": "Security",
+            "title": "Technician requests the staff list directly from the server",
+            "expected": "HTTP 403 Access denied",
+            "actual": "HTTP 403",
+            "pass": true
+        },
+        {
+            "id": "TS04",
+            "quality": "Security",
+            "title": "Salesperson sends a request to create a Shop Admin account",
+            "expected": "HTTP 403 and no account created",
+            "actual": "HTTP 403, accounts before 8 after 8",
+            "pass": true
+        },
+        {
+            "id": "TS05",
+            "quality": "Security",
+            "title": "Visitor who is not logged in opens the Users page",
+            "expected": "Redirect to the login page",
+            "actual": "HTTP 302 to http:\/\/localhost\/PRISM\/PRISM\/index.php",
+            "pass": true
+        },
+        {
+            "id": "TS06",
+            "quality": "Security",
+            "title": "Visitor who is not logged in requests the staff list",
+            "expected": "HTTP 401",
+            "actual": "HTTP 401",
+            "pass": true
+        },
+        {
+            "id": "TS07",
+            "quality": "Security",
+            "title": "Shop Admin request sent without the security token (forged request)",
+            "expected": "HTTP 403 and account not deleted",
+            "actual": "HTTP 403, account still exists",
+            "pass": true
+        },
+        {
+            "id": "TS08",
+            "quality": "Security",
+            "title": "Login with an incorrect password",
+            "expected": "Login refused, no session",
+            "actual": "HTTP 401 \"Invalid username or password.\", session HTTP 401",
+            "pass": true
+        },
+        {
+            "id": "TS09",
+            "quality": "Security",
+            "title": "Former staff with an inactive account logs in with the correct password",
+            "expected": "Login refused, no session",
+            "actual": "HTTP 401 \"Invalid username or password.\", session HTTP 401",
+            "pass": true
+        },
+        {
+            "id": "TS10",
+            "quality": "Security",
+            "title": "Technician enters the correct password but selects the Shop Admin role",
+            "expected": "Login refused, no session",
+            "actual": "HTTP 401 \"Invalid login credentials.\", session HTTP 401",
+            "pass": true
+        },
+        {
+            "id": "TS11",
+            "quality": "Security",
+            "title": "SQL injection text entered as the username and password",
+            "expected": "Login refused, no session",
+            "actual": "HTTP 401, session HTTP 401",
+            "pass": true
+        },
+        {
+            "id": "TS12",
+            "quality": "Security",
+            "title": "Passwords in the users table are inspected",
+            "expected": "Every password stored as a bcrypt hash, 0 in plain text",
+            "actual": "0 plain-text passwords",
+            "pass": true
+        },
+        {
+            "id": "TS13",
+            "quality": "Security",
+            "title": "The old session is used again after logging out",
+            "expected": "HTTP 401, session no longer valid",
+            "actual": "session HTTP 401",
+            "pass": true
+        },
+        {
+            "id": "TS14",
+            "quality": "Security",
+            "title": "Shop Admin tries to delete their own account",
+            "expected": "HTTP 403, account kept",
+            "actual": "HTTP 403 \"You cannot delete your own account.\"",
+            "pass": true
+        },
+        {
+            "id": "TS15",
+            "quality": "Security",
+            "title": "Shop Admin deactivates the account of a resigned Salesperson",
+            "expected": "Status changed and a DEACTIVATE record with the administrator, account and time is saved",
+            "actual": "HTTP 200, log: DEACTIVATE by Balqis Shop Admin, \"sales@prism: Active -> Inactive\", 2026-12-06 09:14:17",
+            "pass": true
+        },
+        {
+            "id": "TS16",
+            "quality": "Security",
+            "title": "Shop Admin changes the role of an account from Salesperson to Technician",
+            "expected": "A ROLE_CHANGE record with the administrator and the old and new role is saved",
+            "actual": "HTTP 200, log: ROLE_CHANGE by Balqis Shop Admin, \"sales@prism: Salesperson -> Technician\"",
+            "pass": true
+        },
+        {
+            "id": "TS17",
+            "quality": "Security",
+            "title": "Shop Admin opens the activity log of the account",
+            "expected": "The deactivation and role change are listed with the administrator and time",
+            "actual": "HTTP 200, 8 entries: ROLE_CHANGE by Balqis Shop Admin, UPDATE by Balqis Shop Admin, ACTIVATE by Balqis Shop Admin, DEACTIVATE by Balqis Shop Admin, LOGIN by Syafiqah Sales",
+            "pass": true
+        },
+        {
+            "id": "TS18",
+            "quality": "Security",
+            "title": "The activity log cannot be written while the Shop Admin deactivates an account",
+            "expected": "The change is refused and the account stays Active (rolled back)",
+            "actual": "HTTP 500, status Active",
+            "pass": true
+        },
+        {
+            "id": "TU02",
+            "quality": "Usability",
+            "title": "Shop Admin adds a valid Technician account",
+            "expected": "HTTP 200 with a success message",
+            "actual": "HTTP 200 \"User added successfully.\"",
+            "pass": true
+        },
+        {
+            "id": "TU03",
+            "quality": "Usability",
+            "title": "The new Technician logs in straight away",
+            "expected": "Login successful",
+            "actual": "HTTP 200 \"Login successful.\"",
+            "pass": true
+        },
+        {
+            "id": "TU04",
+            "quality": "Usability",
+            "title": "The Name and Email fields are left empty and the form is saved",
+            "expected": "Account refused with a message, no account created",
+            "actual": "HTTP 400 \"Name is required.\"",
+            "pass": true
+        },
+        {
+            "id": "TU05",
+            "quality": "Usability",
+            "title": "An email address without @ is entered",
+            "expected": "Account refused with a message",
+            "actual": "HTTP 400 \"Enter a valid email address, for example name@example.com.\"",
+            "pass": true
+        },
+        {
+            "id": "TU06",
+            "quality": "Usability",
+            "title": "A username that does not follow the name@prism format is entered",
+            "expected": "Account refused with a message that explains the format",
+            "actual": "HTTP 400 \"Username must follow the format name@prism.\"",
+            "pass": true
+        },
+        {
+            "id": "TU07",
+            "quality": "Usability",
+            "title": "A password shorter than eight characters is entered",
+            "expected": "Account refused with a message on the minimum length",
+            "actual": "HTTP 400 \"Password must contain at least 8 characters.\"",
+            "pass": true
+        },
+        {
+            "id": "TU08",
+            "quality": "Usability",
+            "title": "A username that is already used by another account is entered",
+            "expected": "Account refused with a message, no duplicate created",
+            "actual": "HTTP 409 \"Unable to save user. Check for duplicate username or email.\", accounts with that username: 1",
+            "pass": true
+        },
+        {
+            "id": "TU10",
+            "quality": "Usability",
+            "title": "Shop Admin confirms the change of status to Inactive",
+            "expected": "Status saved, the user can no longer log in",
+            "actual": "update HTTP 200, login HTTP 401",
+            "pass": true
+        },
+        {
+            "id": "TU13",
+            "quality": "Usability",
+            "title": "Technician changes the display name and avatar initials in the Profile window",
+            "expected": "Saved, the top bar shows Danial Tan and DT",
+            "actual": "HTTP 200, top bar Danial Tan \/ DT",
+            "pass": true
+        },
+        {
+            "id": "TP01",
+            "quality": "Performance",
+            "title": "100 logins one after another with 50 user records",
+            "expected": "At least 95 percent within 3 seconds",
+            "actual": "100 of 100 within 3 s (100%), 100 succeeded, mean 94.9 ms, 95th percentile 121.3 ms, slowest 134.0 ms",
+            "pass": true
+        },
+        {
+            "id": "TP02",
+            "quality": "Performance",
+            "title": "Shop Admin opens the staff list 100 times with 50 user records",
+            "expected": "At least 95 percent within 3 seconds, no more than 20 records per page",
+            "actual": "100 of 100 within 3 s, 20 records on page 1 of 3 (50 users), mean 34.0 ms, 95th percentile 59.6 ms, slowest 62.3 ms",
+            "pass": true
+        },
+        {
+            "id": "TP03",
+            "quality": "Performance",
+            "title": "10 staff log in at the same moment",
+            "expected": "All 10 succeed within 3 seconds, no server error",
+            "actual": "10 of 10 succeeded, 10 within 3 s, slowest 76.1 ms, 0 server errors",
+            "pass": true
+        },
+        {
+            "id": "TP04",
+            "quality": "Performance",
+            "title": "The login query and the filtered staff list query are analysed with EXPLAIN",
+            "expected": "Login reads 1 row through the username index, the staff list uses the role and status index",
+            "actual": "login: type const, key username, rows 1; staff list: type ref, key idx_users_role_status, rows 19",
+            "pass": true
+        }
+    ],
+    "metrics": {
+        "security": {
+            "passed": 18,
+            "total": 18
+        },
+        "login": {
+            "n": 100,
+            "avg": 0.09486141204833984,
+            "p95": 0.12127423286437988,
+            "max": 0.13395094871520996,
+            "min": 0.06452107429504395,
+            "within3s": 100,
+            "success": 100
+        },
+        "user_list": {
+            "n": 100,
+            "avg": 0.03397978544235229,
+            "p95": 0.05964303016662598,
+            "max": 0.06229090690612793,
+            "min": 0.004705905914306641,
+            "within3s": 100,
+            "rows": 20,
+            "total": 50,
+            "pages": 3
+        },
+        "concurrent": {
+            "n": 10,
+            "avg": 0.0730586,
+            "p95": 0.076096,
+            "max": 0.076096,
+            "min": 0.070904,
+            "within3s": 10,
+            "success": 10,
+            "server_errors": 0,
+            "wall": 0.07737493515014648
+        },
+        "explain": {
+            "login": {
+                "id": "1",
+                "select_type": "SIMPLE",
+                "table": "users",
+                "type": "const",
+                "possible_keys": "username",
+                "key": "username",
+                "key_len": "202",
+                "ref": "const",
+                "rows": "1",
+                "Extra": ""
+            },
+            "list": {
+                "id": "1",
+                "select_type": "SIMPLE",
+                "table": "users",
+                "type": "ref",
+                "possible_keys": "idx_users_role_status",
+                "key": "idx_users_role_status",
+                "key_len": "204",
+                "ref": "const,const",
+                "rows": "19",
+                "Extra": "Using where; Using index"
+            }
+        }
+    }
+}

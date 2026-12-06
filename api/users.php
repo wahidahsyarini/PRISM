@@ -30,28 +30,97 @@ if (empty($_SESSION['users_csrf'])) {
     $_SESSION['users_csrf'] = bin2hex(random_bytes(32));
 }
 
+// Record an account action in the activity log (who did it, to which account, what and when)
+function logActivity($link, $action, $reference) {
+    $stmt = mysqli_prepare(
+        $link,
+        "INSERT INTO activity_log (user_name, role, action, reference) VALUES (?, ?, ?, ?)"
+    );
+    $actor = $_SESSION['name'] ?? '';
+    $actorRole = $_SESSION['role'] ?? '';
+    mysqli_stmt_bind_param($stmt, 'ssss', $actor, $actorRole, $action, $reference);
+    mysqli_stmt_execute($stmt);
+    mysqli_stmt_close($stmt);
+}
+
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 // Read users
 if ($method === 'GET') {
-    $sql = "
-        SELECT user_id AS id, name, username, email,
-               role, user_status AS status
-        FROM users
-        ORDER BY user_id DESC
-    ";
+    // Release the session lock so other requests of the same user are not blocked
+    session_write_close();
+
+    // Server-side pagination: at most 20 records per page, filters done in SQL
+    $perPage = 20;
+    $page = max(1, (int)($_GET['page'] ?? 1));
+    $q = trim((string)($_GET['q'] ?? ''));
+    $roleFilter = (string)($_GET['role'] ?? '');
+    $statusFilter = (string)($_GET['status'] ?? '');
+
+    $where = [];
+    $types = '';
+    $args = [];
+
+    if ($q !== '') {
+        $where[] = "(name LIKE ? OR username LIKE ? OR email LIKE ? OR CONCAT('USR-', LPAD(user_id, 4, '0')) LIKE ?)";
+        $like = '%' . $q . '%';
+        $types .= 'ssss';
+        array_push($args, $like, $like, $like, $like);
+    }
+    if (in_array($roleFilter, ['Shop Admin', 'Technician', 'Salesperson'], true)) {
+        $where[] = 'role = ?';
+        $types .= 's';
+        $args[] = $roleFilter;
+    }
+    if (in_array($statusFilter, ['Active', 'Inactive'], true)) {
+        // The column uses a case-insensitive collation, so the index can be used directly
+        $where[] = 'user_status = ?';
+        $types .= 's';
+        $args[] = $statusFilter;
+    }
+    $whereSql = $where ? 'WHERE ' . implode(' AND ', $where) : '';
 
     try {
-        $result = mysqli_query($link, $sql);
+        $stmt = mysqli_prepare($link, "SELECT COUNT(*) AS total FROM users $whereSql");
+        if ($types !== '') {
+            mysqli_stmt_bind_param($stmt, $types, ...$args);
+        }
+        mysqli_stmt_execute($stmt);
+        $total = (int) mysqli_fetch_assoc(mysqli_stmt_get_result($stmt))['total'];
+        mysqli_stmt_close($stmt);
+
+        $pages = max(1, (int) ceil($total / $perPage));
+        $page = min($page, $pages);
+        $offset = ($page - 1) * $perPage;
+
+        $stmt = mysqli_prepare(
+            $link,
+            "SELECT user_id AS id, name, username, email,
+                    role, user_status AS status
+             FROM users
+             $whereSql
+             ORDER BY user_id DESC
+             LIMIT ? OFFSET ?"
+        );
+        $pageTypes = $types . 'ii';
+        $pageArgs = array_merge($args, [$perPage, $offset]);
+        mysqli_stmt_bind_param($stmt, $pageTypes, ...$pageArgs);
+        mysqli_stmt_execute($stmt);
+        $rows = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
+        mysqli_stmt_close($stmt);
 
         reply(200, [
             'success' => true,
             'csrf' => $_SESSION['users_csrf'],
+            'page' => $page,
+            'pages' => $pages,
+            'total' => $total,
+            'per_page' => $perPage,
             'users' => array_map(function ($user) {
                 $user['user_code'] = sprintf('USR-%04d', $user['id']);
                 $user['status'] = ucfirst(strtolower($user['status']));
                 return $user;
-            }, mysqli_fetch_all($result, MYSQLI_ASSOC))
+            }, $rows)
         ]);
 
     } catch (Throwable $e) {
@@ -100,7 +169,7 @@ $id = filter_var(
 function getUser($link, $id) {
     $stmt = mysqli_prepare(
         $link,
-        "SELECT user_id AS id, name, role, user_status AS status
+        "SELECT user_id AS id, name, username, role, user_status AS status
          FROM users
          WHERE user_id = ?
          LIMIT 1"
@@ -141,10 +210,11 @@ if ($action === 'activity') {
             SELECT
                 action,
                 reference AS note,
+                user_name AS actor,
                 log_created_at AS created_at
             FROM activity_log
-            WHERE user_name = ?
-            ORDER BY log_created_at DESC
+            WHERE user_name = ? OR reference LIKE CONCAT(?, ':%')
+            ORDER BY log_created_at DESC, log_id DESC
             LIMIT 100
         ";
 
@@ -152,8 +222,9 @@ if ($action === 'activity') {
 
         mysqli_stmt_bind_param(
             $stmt,
-            's',
-            $user['name']
+            'ss',
+            $user['name'],
+            $user['username']
         );
 
         mysqli_stmt_execute($stmt);
@@ -217,6 +288,10 @@ if ($action === 'delete') {
             ]);
         }
 
+        mysqli_begin_transaction($link);
+
+        logActivity($link, 'DELETE', $user['username'] . ': inactive account deleted');
+
         $stmt = mysqli_prepare(
             $link,
             "DELETE FROM users
@@ -232,11 +307,14 @@ if ($action === 'delete') {
         mysqli_stmt_close($stmt);
 
         if ($affected === 0) {
+            mysqli_rollback($link);
             reply(409, [
                 'success' => false,
                 'message' => 'User could not be deleted.'
             ]);
         }
+
+        mysqli_commit($link);
 
         reply(200, [
             'success' => true,
@@ -244,6 +322,11 @@ if ($action === 'delete') {
         ]);
 
     } catch (Throwable $e) {
+
+        try {
+            mysqli_rollback($link);
+        } catch (Throwable $ignored) {
+        }
 
         error_log($e->getMessage());
 
@@ -269,24 +352,34 @@ $password = $input['password'] ?? '';
 $role = (string)($input['role'] ?? '');
 $status = (string)($input['status'] ?? '');
 
-if (
-    !is_string($password) ||
-    $name === '' ||
-    strlen($name) > 100 ||
-    !preg_match('/^[^@\s]+@prism$/i', $username) ||
-    strlen($username) > 120 ||
-    !filter_var($email, FILTER_VALIDATE_EMAIL) ||
-    strlen($email) > 150 ||
-    !in_array(
-        $role,
-        ['Shop Admin', 'Technician', 'Salesperson'],
-        true
-    ) ||
-    !in_array($status, ['Active', 'Inactive'], true)
-) {
+// Server-side validation with a clear message for the field that is wrong
+$fieldError = null;
+
+if (!is_string($password)) {
+    $fieldError = ['password', 'Password is not valid.'];
+} elseif ($name === '') {
+    $fieldError = ['name', 'Name is required.'];
+} elseif (strlen($name) > 100) {
+    $fieldError = ['name', 'Name must not exceed 100 characters.'];
+} elseif ($username === '') {
+    $fieldError = ['username', 'Username is required.'];
+} elseif (!preg_match('/^[^@\s]+@prism$/i', $username) || strlen($username) > 120) {
+    $fieldError = ['username', 'Username must follow the format name@prism.'];
+} elseif ($email === '') {
+    $fieldError = ['email', 'Email is required.'];
+} elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 150) {
+    $fieldError = ['email', 'Enter a valid email address, for example name@example.com.'];
+} elseif (!in_array($role, ['Shop Admin', 'Technician', 'Salesperson'], true)) {
+    $fieldError = ['role', 'Select a role: Shop Admin, Technician or Salesperson.'];
+} elseif (!in_array($status, ['Active', 'Inactive'], true)) {
+    $fieldError = ['status', 'Select an account status.'];
+}
+
+if ($fieldError) {
     reply(400, [
         'success' => false,
-        'message' => 'Please check all fields. Username must use name@prism.'
+        'field' => $fieldError[0],
+        'message' => $fieldError[1]
     ]);
 }
 
@@ -321,6 +414,8 @@ try {
             PASSWORD_DEFAULT
         );
 
+        mysqli_begin_transaction($link);
+
         $stmt = mysqli_prepare(
             $link,
             "INSERT INTO users (
@@ -347,6 +442,10 @@ try {
 
         mysqli_stmt_execute($stmt);
         mysqli_stmt_close($stmt);
+
+        logActivity($link, 'CREATE', "$username: account created as $role ($status)");
+
+        mysqli_commit($link);
 
         reply(200, [
             'success' => true,
@@ -383,6 +482,8 @@ try {
             'message' => 'You cannot change your own role or deactivate your account.'
         ]);
     }
+
+    mysqli_begin_transaction($link);
 
     // Update with new password
     if ($password !== '') {
@@ -445,6 +546,21 @@ try {
     mysqli_stmt_execute($stmt);
     mysqli_stmt_close($stmt);
 
+    // Activity log: the change and the administrator who made it
+    $oldStatus = ucfirst(strtolower($existing['status']));
+    logActivity($link, 'UPDATE', "$username: account details updated");
+    if ($role !== $existing['role']) {
+        logActivity($link, 'ROLE_CHANGE', "$username: {$existing['role']} -> $role");
+    }
+    if ($status !== $oldStatus) {
+        logActivity($link, $status === 'Inactive' ? 'DEACTIVATE' : 'ACTIVATE', "$username: $oldStatus -> $status");
+    }
+    if ($password !== '') {
+        logActivity($link, 'PASSWORD_RESET', "$username: password reset by the Shop Admin");
+    }
+
+    mysqli_commit($link);
+
     // Keep current session information updated
     if ((int)$id === (int)$_SESSION['user_id']) {
         $_SESSION['name'] = $name;
@@ -458,17 +574,23 @@ try {
 
 } catch (Throwable $e) {
 
-    if ($action === 'create') {
-        try {
-            mysqli_rollback($link);
-        } catch (Throwable $ignored) {
-        }
+    try {
+        mysqli_rollback($link);
+    } catch (Throwable $ignored) {
     }
 
     error_log($e->getMessage());
 
-    reply(409, [
+    // Duplicate username or email
+    if ($e instanceof mysqli_sql_exception && (int)$e->getCode() === 1062) {
+        reply(409, [
+            'success' => false,
+            'message' => 'Unable to save user. Check for duplicate username or email.'
+        ]);
+    }
+
+    reply(500, [
         'success' => false,
-        'message' => 'Unable to save user. Check for duplicate username or email.'
+        'message' => 'The change was not saved because the activity log could not be recorded. Please try again.'
     ]);
 }
