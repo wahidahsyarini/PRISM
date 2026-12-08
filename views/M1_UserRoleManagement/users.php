@@ -129,8 +129,7 @@ function safe($value) {
 
             <!-- Repairs -->
             <a class="nav"
-               href="/SQA_Prism/views/module_template.php?module=repairs">
-
+                href="/SQA_Prism/views/M4_ManageRepairJob/repairs_admin.php">
                 <i data-lucide="wrench"
                    width="18"></i>
 

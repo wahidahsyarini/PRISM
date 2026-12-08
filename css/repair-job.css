@@ -1,181 +1,229 @@
 /* PRISM - Repair Job Module (shared styles come from style.css) */
-
 [hidden] { display: none !important; }
 
-/* ---------- Base modal (Add Repair Job) ---------- */
-.modal {
-    width: clamp(520px, 50vw, 950px);
-    max-width: 94vw;
-    max-height: 90vh;
-    padding: 0;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    background: var(--card);
-    color: var(--ink);
-    box-shadow: 0 20px 60px rgba(15, 23, 42, .18);
-    overflow: auto;
-}
-.modal::backdrop { background: rgba(15, 23, 42, .45); }
+/* ---------- Flash ---------- */
+.flash { margin-bottom: 16px; padding: 12px 16px; border-radius: 12px; background: #dcfce7; color: #15803d; font-size: 14px; font-weight: 600; }
+.flash.bad { background: #fee2e2; color: #b91c1c; }
+.modal .flash { background: #e0f2fe; color: #0369a1; font-weight: 500; }
 
-.modal-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 18px 20px;
-    border-bottom: 1px solid var(--line);
-}
+/* ---------- Modal base ---------- */
+.modal { width: clamp(520px, 50vw, 950px); max-width: 94vw; max-height: 90vh; padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); box-shadow: 0 20px 60px rgba(15,23,42,.18); overflow: auto; }
+.modal::backdrop { background: rgba(15,23,42,.45); }
+.modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; border-bottom: 1px solid var(--line); }
 .modal-head h3 { margin: 0; }
-.modal-head .x {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 34px;
-    height: 34px;
-    padding: 0;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--card);
-    color: var(--ink);
-    font-size: 24px;
-    line-height: 1;
-    cursor: pointer;
-}
-.modal-head .x:hover { background: var(--bg); }
-
+.modal-head .x { width: 34px; height: 34px; padding: 0; border: 0; background: none; color: #52627a; font-size: 30px; line-height: 1; cursor: pointer; }
 .modal-body { padding: 20px; }
-.modal-foot {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 10px;
-    padding: 16px 20px 20px;
-    border-top: 1px solid var(--line);
-}
+.modal-foot { display: flex; justify-content: flex-end; align-items: center; gap: 10px; padding: 16px 20px 20px; border-top: 1px solid var(--line); }
 
-/* ---------- Work Order popups (form + read-only details) ---------- */
+/* ---------- Work Order + Details popups (versi kecil) ---------- */
 #workOrder, #detail {
-    --wo-teal: #12b5c7; --wo-ink: #0f1f33; --wo-muted: #52627a;
-    --wo-line: #e6ebf2; --wo-gray: #eaeff5; --wo-box: #dfe3ea;
-    width: clamp(520px, 50vw, 950px);
-    max-width: 94vw;
-    border: 0;
-    border-radius: 20px;
-    background: #fff;
-    color: var(--wo-ink);
-    box-shadow: 0 24px 70px rgba(15, 31, 51, .35);
+    --teal: #12b5c7; --ink2: #0f1f33; --muted2: #52627a; --box: #dfe3ea; --gray: #eaeff5;
+    border: 0; border-radius: 16px; background: #fff; color: var(--ink2); box-shadow: 0 24px 70px rgba(15,31,51,.35);
 }
+#workOrder { width: clamp(420px, 36vw, 560px); overflow: hidden; }
+#detail    { width: clamp(420px, 40vw, 600px); }
+#workOrder::backdrop, #detail::backdrop { background: rgba(15,31,51,.55); }
 
-#workOrder::backdrop, #detail::backdrop { background: rgba(15, 31, 51, .55); }
+#workOrder .modal-head, #detail .modal-head { padding: 16px 20px 14px; }
+#workOrder .modal-head h3, #detail .modal-head h3 { font-size: 17px; font-weight: 600; }
+#workOrder .modal-body, #detail .modal-body { padding: 14px 20px 4px; }
+#workOrder .modal-foot, #detail .modal-foot { padding: 12px 20px 16px; margin-top: 4px; }
+#workOrder .btn, #detail .btn { padding: 10px 16px; border: 0; border-radius: 10px; background: var(--teal); color: #fff; font: 600 13px 'DM Sans', sans-serif; }
+#workOrder .btn.secondary, #detail .btn.secondary { background: var(--gray); color: var(--ink2); }
 
-#workOrder .modal-head, #detail .modal-head { padding: 24px 28px 20px; border-bottom-color: var(--wo-line); }
-#workOrder .modal-head h3, #detail .modal-head h3 { font-size: 20px; font-weight: 600; }
-#workOrder .modal-head .x, #detail .modal-head .x { border: 0; background: none; font-size: 30px; color: var(--wo-muted); }
+/* Work Order: header + footer tetap, hanya body scroll */
+#workOrder form { display: flex; flex-direction: column; max-height: 90vh; }
+#workOrder .modal-head, #workOrder .modal-foot { flex-shrink: 0; }
+#workOrder .modal-body { flex: 1; min-height: 0; overflow-y: auto; }
 
-#workOrder .modal-body, #detail .modal-body { padding: 22px 28px 8px; }
-#workOrder .modal-foot, #detail .modal-foot { padding: 18px 28px 24px; margin-top: 12px; border-top-color: var(--wo-line); }
+/* Work Order: form */
+#workOrder .grid-form { gap: 12px; }
+#workOrder .grid-form label { display: grid; gap: 4px; font-size: 12px; font-weight: 700; color: var(--muted2); }
+#workOrder .input { background: #fff; border: 1px solid var(--box); border-radius: 10px; color: var(--ink2); font: 14px 'DM Sans', sans-serif; }
+#workOrder textarea.input { min-height: 64px; padding: 9px 12px; resize: vertical; }
+#workOrder .input:focus { outline: 2px solid var(--teal); border-color: var(--teal); }
+#workOrder .modal-body h4 { margin: 0; font-size: 14px; font-weight: 700; }
+#workOrder .modal-body > .muted { margin: 8px 0 4px !important; font-size: 12px !important; }
 
-#workOrder .btn, #detail .btn {
-    padding: 14px 20px;
-    border: 0;
-    border-radius: 12px;
-    background: var(--wo-teal);
-    color: #fff;
-    font: 600 15px 'DM Sans', sans-serif;
-    cursor: pointer;
-}
-#workOrder .btn.secondary, #detail .btn.secondary { background: var(--wo-gray); color: var(--wo-ink); }
+/* Work Order: tajuk Required Parts (kiri) + Add part (kanan) */
+#workOrder .row-actions { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 8px !important; }
+#workOrder .row-actions .btn { padding: 7px 12px; font-size: 12px; }
 
-/* Work Order form */
-#workOrder .grid-form { gap: 18px; }
-#workOrder .grid-form label { gap: 8px; font-size: 13px; font-weight: 700; color: var(--wo-muted); }
-#workOrder .input {
-    background: #fff;
-    border: 1px solid var(--wo-box);
-    border-radius: 12px;
-    color: var(--wo-ink);
-    font: 15px 'DM Sans', sans-serif;
-}
-#workOrder textarea.input { min-height: 105px; padding: 12px 14px; resize: vertical; }
-#workOrder .input:focus { outline: 2px solid var(--wo-teal); border-color: var(--wo-teal); }
-#workOrder .modal-body h4 { margin: 0; font-size: 17px; font-weight: 700; }
-
-/* Required parts: one row = search + qty + Remove */
+/* Work Order: satu baris part = search + qty + Remove */
 #workOrder .wo-search { position: relative; }
-#workOrder .wo-row { display: grid; grid-template-columns: 1fr 110px 104px; gap: 8px; align-items: start; margin-bottom: 8px; }
-#workOrder .wo-row .input { width: 100%; height: 54px; padding: 0 16px; }
-#workOrder .wo-row .btn { height: 54px; padding: 0 16px; }
-#workOrder .wo-rowerr { grid-column: 1 / -1; color: #b91c1c; font-size: 13px; }
-#workOrder .wo-rowerr:empty { display: none; }
-#workOrder .wo-note { margin: 10px 0 0; padding: 12px 14px; border-radius: 12px; background: #fee2e2; color: #b91c1c; font-size: 14px; }
-#workOrder .wo-note:empty { display: none; }
+#workOrder .wo-row { display: grid; grid-template-columns: 1fr 70px 80px; gap: 6px; align-items: start; margin-bottom: 6px; padding: 8px; background: #f6f8fb; border-radius: 12px; }
+#workOrder .wo-row .input { width: 100%; height: 38px; padding: 0 10px; }
+#workOrder .wo-row .btn { height: 38px; padding: 0 8px; font-size: 12px; }
+#workOrder .wo-rowerr { grid-column: 1 / -1; color: #b91c1c; font-size: 12px; font-weight: 600; }
+#workOrder .wo-note { margin: 8px 0 0; padding: 9px 12px; border-radius: 10px; background: #fee2e2; color: #b91c1c; font-size: 13px; }
+#workOrder .wo-rowerr:empty, #workOrder .wo-note:empty { display: none; }
 
-#workOrder .wo-suggest {
-    position: absolute;
-    left: 0; right: 0; top: calc(100% + 4px);
-    z-index: 20;
-    max-height: 220px;
-    margin: 0;
-    padding: 6px;
-    list-style: none;
-    overflow: auto;
-    background: #fff;
-    border: 1px solid var(--wo-box);
-    border-radius: 12px;
-    box-shadow: 0 12px 30px rgba(15, 31, 51, .18);
-}
-#workOrder .wo-suggest li {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 10px 12px;
-    border-radius: 8px;
-    font-size: 14px;
-    cursor: pointer;
-}
+/* Work Order: senarai cadangan part */
+#workOrder .wo-suggest { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 20; max-height: 180px; margin: 0; padding: 6px; list-style: none; overflow: auto; background: #fff; border: 1px solid var(--box); border-radius: 10px; box-shadow: 0 12px 30px rgba(15,31,51,.18); }
+#workOrder .wo-suggest li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 10px; border-radius: 8px; font-size: 13px; cursor: pointer; }
 #workOrder .wo-suggest li:hover { background: #eef6f8; }
-#workOrder .wo-suggest small { color: var(--wo-muted); white-space: nowrap; }
+#workOrder .wo-suggest small { color: var(--muted2); white-space: nowrap; }
 
-/* Read-only details */
-#detail .modal-body h4 { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--wo-muted); }
-#detail .modal-body p,
-#detail .parts li {
-    padding: 14px 16px;
-    background: #fff;
-    border: 1px solid var(--wo-box);
-    border-radius: 12px;
-    font-size: 15px;
-    line-height: 1.5;
-}
-#detail .modal-body p { margin: 0 0 18px; min-height: 48px; }
+/* Details (read-only) */
+#detail .modal-body h4 { margin: 0 0 6px; font-size: 12px; font-weight: 700; color: var(--muted2); }
+#detail .modal-body p, #detail .parts li { padding: 10px 14px; border: 1px solid var(--box); border-radius: 10px; font-size: 14px; line-height: 1.5; }
+#detail .modal-body p { margin: 0 0 14px; min-height: 42px; }
 #detail .parts { margin: 0; padding: 0; list-style: none; }
-#detail .parts li { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+#detail .parts li { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
 
-/* ---------- Fixed table (repair list, 9 kolum) ---------- */
-.table-wrap { overflow-x: auto; }
+/* ---------- Search / filter bar ---------- */
+.main .grid-form { align-items: end; }
+.main .grid-form label { display: grid; gap: 6px; font-size: 12px; font-weight: 700; color: #64748b; }
 
-.fixed-table { table-layout: fixed; width: 100%; min-width: 1150px; }
-
-.fixed-table th { white-space: nowrap; }                    /* tajuk satu baris */
-.fixed-table td { white-space: normal; overflow-wrap: anywhere; }
-
-.fixed-table th:nth-child(1) { width: 80px; }    /* Job ID */
-.fixed-table th:nth-child(2) { width: 140px; }   /* Customer Name */
-.fixed-table th:nth-child(3) { width: 130px; }   /* Phone Number */
-.fixed-table th:nth-child(4) { width: 160px; }   /* Phone Model */
-.fixed-table th:nth-child(5) { width: 140px; }   /* IMEI */
-                                                 /* Complaint: baki ruang */
-.fixed-table th:nth-child(7) { width: 190px; }   /* Assigned Technician */
-.fixed-table th:nth-child(8) { width: 90px; }    /* Status */
-.fixed-table th:nth-child(9) { width: 100px; }   /* Actions */
-
-/* Actions: tajuk dan butang sejajar kiri */
-.fixed-table th:last-child, .fixed-table td:last-child { text-align: left; }
-
-/* Available Repair Jobs: tajuk Action dan butang sejajar kiri */
-.avail-table th.r, .avail-table td.r { text-align: left !important; }
+/* ---------- Tables, tiada scroll ---------- */
+.main table { width: 100%; border-collapse: collapse; }
+.main table:not(.avail-table) { table-layout: fixed; }
+.main th { padding: 12px 10px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #64748b; border-bottom: 1px solid var(--line); }
+.main td { padding: 14px 10px; font-size: 13px; vertical-align: middle; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.main th, .main td, .main th.r, .main td.r { text-align: left; }
+.main tr:last-child td { border-bottom: 0; }
+.main td.center { text-align: center; }
+.main td.mono { font-size: 11.5px; white-space: nowrap; overflow-wrap: normal; }   /* IMEI satu baris */
 .avail-table th:last-child { width: 140px; }
 
-/* Status pill: In Progress = blue */
-.pill.blue { background: #dbeafe; color: #1d4ed8; }
+/* Technician: 8 kolum (tiada Assigned Technician) */
+.fixed-table th:nth-child(1) { width: 8%; }    /* Job ID */
+.fixed-table th:nth-child(2) { width: 14%; }   /* Customer */
+.fixed-table th:nth-child(3) { width: 12%; }   /* Phone Number */
+.fixed-table th:nth-child(4) { width: 14%; }   /* Phone Model */
+.fixed-table th:nth-child(5) { width: 13%; }   /* IMEI */
+.fixed-table th:nth-child(6) { width: 21%; }   /* Complaint */
+.fixed-table th:nth-child(7) { width: 9%; }    /* Status */
+.fixed-table th:nth-child(8) { width: 9%; }    /* Actions */
+
+/* Salesperson: 9 kolum (ada Assigned Technician) */
+table:not(.avail-table):not(.fixed-table) th:nth-child(1) { width: 7%; }
+table:not(.avail-table):not(.fixed-table) th:nth-child(2) { width: 12%; }
+table:not(.avail-table):not(.fixed-table) th:nth-child(3) { width: 10%; }
+table:not(.avail-table):not(.fixed-table) th:nth-child(4) { width: 12%; }
+table:not(.avail-table):not(.fixed-table) th:nth-child(5) { width: 12%; }
+table:not(.avail-table):not(.fixed-table) th:nth-child(6) { width: 17%; }
+table:not(.avail-table):not(.fixed-table) th:nth-child(7) { width: 12%; }
+table:not(.avail-table):not(.fixed-table) th:nth-child(8) { width: 9%; }
+table:not(.avail-table):not(.fixed-table) th:nth-child(9) { width: 9%; }
+
+
+/* ---------- Status pill ---------- */
+.main .pill {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* Pending - Yellow */
+.main .pill.warn {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+/* In Progress - Blue */
+.main .pill.blue {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+/* Completed - Green */
+.main .pill.ok {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+/* Collected - Grey */
+.main .pill.collected {
+    background: #e2e8f0;
+    color: #475569;
+}
+
+/* ---------- Butang dalam table: Details + Accept Job (sama design) ---------- */
+.main td .btn, .main .link-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 7px 14px; border: 0; border-radius: 8px;
+    background: #12b5c7; color: #fff; box-shadow: none;
+    font: 600 12px 'DM Sans', sans-serif;
+    white-space: nowrap; overflow-wrap: normal; word-break: normal;
+    text-decoration: none; cursor: pointer;
+}
+.main td .btn:hover, .main .link-btn:hover { background: #0e9aaa; color: #fff; text-decoration: none; }
+
+/* ---------- Add Repair Job popup ---------- */
+.add-modal { width: clamp(380px, 30vw, 440px); border: 0; border-radius: 16px; box-shadow: 0 24px 70px rgba(15,31,51,.35); }
+.add-modal::backdrop { background: rgba(15,31,51,.55); }
+.add-modal .modal-head { padding: 16px 20px 12px; align-items: flex-start; }
+.add-modal .modal-head h3 { font-size: 17px; font-weight: 600; }
+.add-modal .sub { margin: 2px 0 0; font-size: 12px; color: #64748b; }
+.add-modal .modal-body { display: grid; gap: 12px; padding: 14px 20px 6px; }
+.add-modal .f { display: grid; gap: 4px; }
+.add-modal .f2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.add-modal label { font-size: 12px; font-weight: 700; color: #52627a; }
+.req { color: #dc2626; }
+
+.add-modal .input { height: 40px; padding: 0 12px; border: 1px solid #dfe3ea; border-radius: 10px; background: #fff; color: #0f1f33; font: 14px 'DM Sans', sans-serif; }
+.add-modal textarea.input { height: auto; min-height: 72px; padding: 9px 12px; resize: vertical; }
+.add-modal .input:focus { outline: 2px solid #12b5c7; border-color: #12b5c7; }
+.add-modal .input.invalid { border-color: #dc2626; outline-color: #dc2626; }
+.add-modal .hint { font-size: 11.5px; color: #64748b; }
+.add-modal .err { font-size: 12px; font-weight: 600; color: #dc2626; }
+.add-modal .err:empty { display: none; }
+
+.add-modal .status-note { margin: 0; padding: 10px 12px; border-radius: 10px; background: #f6f8fb; color: #52627a; font-size: 12px; line-height: 1.5; }
+.add-modal .tag { display: inline-block; margin-right: 6px; padding: 2px 8px; border-radius: 999px; background: #fef3c7; color: #b45309; font-size: 11px; font-weight: 700; }
+
+.add-modal .modal-foot { padding: 12px 20px 16px; margin-top: 6px; }
+.add-modal .btn { padding: 10px 18px; border: 0; border-radius: 10px; background: #12b5c7; color: #fff; font: 600 13px 'DM Sans', sans-serif; cursor: pointer; }
+.add-modal .btn:hover { background: #0e9aaa; }
+.add-modal .btn.secondary { background: #eaeff5; color: #0f1f33; }
+.add-modal .btn.secondary:hover { background: #dfe5ee; }
+.add-modal .btn:disabled { opacity: .6; cursor: not-allowed; }
+
+/* Butang + Add Repair Job di toolbar */
+.main .form-end .btn { padding: 10px 16px; border-radius: 10px; font-size: 13px; }
+.main .form-end .btn:not(.secondary) { background: #12b5c7; color: #fff; }
+.main .form-end .btn:not(.secondary):hover { background: #0e9aaa; }
+
+/* Activity history timeline (Shop Admin, view only) */
+#detail .history { margin: 0 0 14px; padding: 0; list-style: none; }
+#detail .history li { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 0 0 12px 22px; font-size: 14px; }
+#detail .history li::before { content: ''; position: absolute; left: 3px; top: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--teal); }
+#detail .history li::after { content: ''; position: absolute; left: 7px; top: 16px; bottom: -1px; width: 1px; background: var(--box); }
+#detail .history li:last-child { padding-bottom: 0; }
+#detail .history li:last-child::after { display: none; }
+#detail .history li.muted { padding: 10px 14px; border: 1px dashed var(--box); border-radius: 10px; }
+#detail .history li.muted::before, #detail .history li.muted::after { display: none; }
+#detail .history b { font-weight: 600; }
+#detail .history span { font-size: 12px; color: var(--muted2); }
+
+/* Parts: quantity box */
+#dParts .qty { display: flex; align-items: center; gap: 8px; }
+#dParts .qty small { font-size: 13px; font-weight: 500; color: #64748b; }
+#dParts .qty b {
+    min-width: 36px;
+    text-align: center;
+    padding: 4px 10px;
+    border: 1px solid #a5eaf2;
+    background: #ecfeff;
+    color: #0e7490;
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+/* Details: device info */
+#detail .info { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+#detail .info div { display: grid; gap: 2px; padding: 8px 12px; border: 1px solid var(--box); border-radius: 10px; font-size: 14px; overflow-wrap: anywhere; }
+#detail .info small { font-size: 11px; font-weight: 700; color: var(--muted2); }
+
+/* Timeline: step belum berlaku / tiada rekod */
+#detail .history li.todo { color: var(--muted2); }
+#detail .history li.todo::before { background: var(--box); }
+
+/* Timeline: step yang dah siap = hijau */
+#detail .history li::before,
+#detail .history li.todo::before { background: #16a34a; }
+#detail .history li::after { background: #86efac; }

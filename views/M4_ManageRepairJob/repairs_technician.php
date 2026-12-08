@@ -1,152 +1,199 @@
 <?php
-session_start();
+if (session_status() === PHP_SESSION_NONE) session_start();
 require_once __DIR__ . '/../../config.php'; // MySQLi connection: $link
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
 const STATUS_LABEL = ['pending' => 'Pending', 'in_progress' => 'In Progress', 'completed' => 'Completed', 'collected' => 'Collected'];
+const PILL         = ['pending' => 'warn', 'in_progress' => 'blue', 'completed' => 'ok', 'collected' => 'collected'];
+const JSON_SAFE    = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
+
+class UserError extends Exception {} // its message is safe to show the user (database errors are not)
 
 function h($s): string { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
+function post(string $k): string { return is_string($_POST[$k] ?? null) ? trim($_POST[$k]) : ''; }
 
 // prepare + bind + execute in one call
 function run(mysqli $link, string $sql, string $types = '', ...$params): mysqli_stmt {
     $stmt = $link->prepare($sql);
-    if ($types) $stmt->bind_param($types, ...$params);
+    if ($types !== '') $stmt->bind_param($types, ...$params);
     $stmt->execute();
     return $stmt;
 }
 
-// flash message, then reload the page
+// flash message, then reload the page (a refresh cannot resubmit the form)
 function back(string $type, string $msg): void {
     $_SESSION['flash'] = [$type, $msg];
     header('Location: ' . $_SERVER['PHP_SELF']);
     exit;
 }
 
-/* ---------- Access: technician only ---------- */
-if (empty($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'technician') {
-    http_response_code(403);
-    exit('Access denied. Please log in with a technician account.');
+// Security 5.2.3: no login -> login page, stop. Security 5.2.1: wrong role -> access denied, stop.
+function requireRole(string $role): array {
+    if (empty($_SESSION['user_id'])) { header('Location: ../../index.php'); exit; }
+    $norm = fn($s) => strtolower(str_replace(' ', '_', trim((string)$s)));
+    if ($norm($_SESSION['role'] ?? '') !== $norm($role)) {
+        http_response_code(403);
+        exit('Access denied. This page is for ' . ucwords(str_replace('_', ' ', $norm($role))) . ' accounts only.');
+    }
+    return ['id' => (int)$_SESSION['user_id'], 'name' => $_SESSION['name'] ?? ''];
 }
-$userId   = (int)$_SESSION['user_id'];
-$userName = $_SESSION['name'] ?? '';
 
-/* ---------- Actions ---------- */
+// Checkpoint/Rollback: everything in $fn is saved together or not at all. $fn may return a custom success message.
+function transact(mysqli $link, callable $fn, string $ok = ''): void {
+    try {
+        $link->begin_transaction();
+        $result = $fn();
+        $link->commit();
+        $res = ['ok', is_string($result) ? $result : $ok];
+    } catch (Throwable $e) {
+        $link->rollback();
+        if (!$e instanceof UserError) error_log($e->getMessage());
+        $res = ['err', $e instanceof UserError ? $e->getMessage() : 'Something went wrong. Nothing was saved.'];
+    }
+    back(...$res);
+}
+
+// Audit trail: user from the session, time from the server (never from the form)
+function logAction(mysqli $link, int $repairId, int $userId, string $action): void {
+    run($link, "INSERT INTO repair_log (repair_id, user_id, action) VALUES (?, ?, ?)", 'iis', $repairId, $userId, $action);
+}
+
+// Search (job ID, customer, phone, model, IMEI) + status/technician filter + paging. Returns [rows, page, pages, filters].
+function searchRepairs(mysqli $link, ?int $onlyTech = null, int $perPage = 10): array {
+    $get = fn($k) => is_string($_GET[$k] ?? null) ? trim($_GET[$k]) : '';
+    $f = [
+        'q'      => $get('q'),
+        'status' => isset(STATUS_LABEL[$get('status')]) ? $get('status') : '',
+        'tech'   => (int)$get('tech') ?: '',
+        'page'   => max(1, (int)$get('page')),
+    ];
+    $where = ' WHERE 1 = 1';
+    $types = '';
+    $args  = [];
+    if ($tech = $onlyTech ?? $f['tech']) { $where .= ' AND r.user_id = ?';       $types .= 'i'; $args[] = (int)$tech; }
+    if ($f['status'])                    { $where .= ' AND r.repair_status = ?'; $types .= 's'; $args[] = $f['status']; }
+    if ($f['q'] !== '') {
+        $where .= " AND (CONCAT('RPR-', r.repair_id) LIKE ? OR r.customer_name LIKE ? OR REPLACE(r.customer_phone,'-','') LIKE REPLACE(?,'-','') OR r.phone_model LIKE ? OR r.imei LIKE ?)";
+        $types .= 'sssss';
+        array_push($args, ...array_fill(0, 5, '%' . addcslashes($f['q'], '%_\\') . '%'));
+    }
+    $from  = ' FROM repairs r LEFT JOIN Users u ON u.user_id = r.user_id' . $where;
+    $total = (int)run($link, 'SELECT COUNT(*)' . $from, $types, ...$args)->get_result()->fetch_row()[0];
+    $pages = max(1, (int)ceil($total / $perPage));
+    $page  = min($f['page'], $pages);
+    $order = "FIELD(r.repair_status, 'pending', 'in_progress', 'completed', 'collected'), r.repair_id DESC";
+    array_push($args, $perPage, ($page - 1) * $perPage);
+    $rows = run($link, 'SELECT r.*, u.name AS tech_name' . $from . " ORDER BY $order LIMIT ? OFFSET ?", $types . 'ii', ...$args)
+            ->get_result()->fetch_all(MYSQLI_ASSOC);
+    return [$rows, $page, $pages, $f];
+}
+
+// Parts used per job: [repair_id => [[name, qty], ...]]
+function partsMap(mysqli $link, array $rows): array {
+    $map = [];
+    if (!$rows) return $map;
+    $ids = array_column($rows, 'repair_id');
+    $res = run($link, "SELECT rp.repair_id, p.parts_name, rp.quantity_used FROM repair_part rp
+                       JOIN parts p ON p.parts_id = rp.parts_id
+                       WHERE rp.repair_id IN (" . implode(',', array_fill(0, count($ids), '?')) . ")",
+               str_repeat('i', count($ids)), ...$ids)->get_result();
+    foreach ($res as $r) $map[$r['repair_id']][] = ['name' => $r['parts_name'], 'qty' => (int)$r['quantity_used']];
+    return $map;
+}
+
+// Data for the Details popup
+function jobsJson(array $rows, array $parts, array $history = []): string {
+    $jobs = [];
+    foreach ($rows as $r) {
+        $jobs[$r['repair_id']] = ['code' => 'RPR-' . $r['repair_id'], 'diag' => $r['repair_diagnosis'], 'notes' => $r['repair_notes'],
+                                  'status' => $r['repair_status'], 'parts' => $parts[$r['repair_id']] ?? [], 'history' => $history[$r['repair_id']] ?? []];
+    }
+    return json_encode($jobs ?: new stdClass, JSON_SAFE) ?: '{}';
+}
+
+function pill(string $s): string { return '<span class="pill ' . h(PILL[$s] ?? '') . '">' . h(STATUS_LABEL[$s] ?? $s) . '</span>'; }
+
+function pager(int $page, int $pages): string {
+    if ($pages < 2) return '';
+    $a = fn($p, $t, $on) => $on ? '<a class="btn secondary sm" href="?' . h(http_build_query(['page' => $p] + $_GET)) . '">' . $t . '</a>' : '';
+    return '<div class="row-actions" style="justify-content:center;margin-top:14px">' . $a($page - 1, '&lsaquo; Prev', $page > 1)
+         . '<span class="muted">Page ' . $page . ' of ' . $pages . '</span>' . $a($page + 1, 'Next &rsaquo;', $page < $pages) . '</div>';
+}
+
+/* ---------- Page: Technician ---------- */
+$me  = requireRole('Technician');
+$uid = $me['id'];
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $action = $_POST['action'] ?? '';
-    $id     = (int)($_POST['repair_id'] ?? 0);
+    $action = post('action');
+    $id     = (int)post('repair_id');
 
-    // Accept: only works while the job is unassigned, so the first technician wins
+    // Accept: the job row is locked, so when two technicians click at once only the first one wins
     if ($action === 'accept') {
-        $changed = run($link, "UPDATE repairs SET user_id = ?
-                               WHERE repair_id = ? AND user_id IS NULL AND repair_status = 'pending'",
-                       'ii', $userId, $id)->affected_rows;
-        back($changed ? 'ok' : 'err', $changed ? 'Job accepted. It is now in your list.'
-                                               : 'Sorry, another technician already accepted this job.');
+        transact($link, function () use ($link, $id, $uid) {
+            $job = run($link, "SELECT user_id, repair_status FROM repairs WHERE repair_id = ? FOR UPDATE", 'i', $id)->get_result()->fetch_assoc();
+            if (!$job || $job['user_id'] !== null || $job['repair_status'] !== 'pending') {
+                throw new UserError('Sorry, another technician already accepted this job.');
+            }
+            run($link, "UPDATE repairs SET user_id = ? WHERE repair_id = ?", 'ii', $uid, $id);
+            logAction($link, $id, $uid, 'accepted');
+        }, 'Job accepted. It is now in your list.');
     }
 
     // Work order: save parts, deduct stock, status -> in_progress (all or nothing)
     if ($action === 'workorder') {
-        $diag  = trim($_POST['diagnosis'] ?? '');
-        $notes = trim($_POST['repair_notes'] ?? '');
+        transact($link, function () use ($link, $id, $uid) {
+            $diag  = post('diagnosis');
+            $notes = post('repair_notes');
+            if ($diag === '' || $notes === '') throw new UserError('Diagnosis and repair notes are required.');
 
-        $need = []; // sku => qty
-        foreach ($_POST['part'] ?? [] as $i => $sku) {
-            $qty = (int)($_POST['qty'][$i] ?? 0);
-            if ($sku !== '' && $qty > 0) $need[$sku] = ($need[$sku] ?? 0) + $qty;
-        }
-
-        try {
-            if ($diag === '' || $notes === '') throw new RuntimeException('Diagnosis and repair notes are required.');
-
-            $link->begin_transaction();
-
-            $job = run($link, "SELECT repair_status FROM repairs WHERE repair_id = ? AND user_id = ? FOR UPDATE",
-                       'ii', $id, $userId)->get_result()->fetch_assoc();
-            if (!$job || $job['repair_status'] !== 'pending') throw new RuntimeException('This job cannot accept a work order.');
-
-            foreach ($need as $sku => $qty) {
-                $part = run($link, "SELECT parts_id, parts_name, quantity FROM parts
-                                    WHERE sku = ? AND parts_status = 'active' FOR UPDATE",
-                            's', $sku)->get_result()->fetch_assoc();
-                if (!$part) throw new RuntimeException("Part not found: $sku");
-                if ($part['quantity'] < $qty) {
-                    throw new RuntimeException("Not enough stock for {$part['parts_name']} (available: {$part['quantity']}).");
-                }
-                run($link, "INSERT INTO repair_part (repair_id, parts_id, quantity_used) VALUES (?, ?, ?)",
-                    'iii', $id, $part['parts_id'], $qty);
-                run($link, "UPDATE parts SET quantity = quantity - ? WHERE parts_id = ?",
-                    'ii', $qty, $part['parts_id']);
+            $need = []; // sku => qty; a part may appear only once
+            foreach ((array)($_POST['part'] ?? []) as $i => $sku) {
+                $sku = is_string($sku) ? strtolower(trim($sku)) : '';
+                if ($sku === '') continue;
+                $qty = (int)(((array)($_POST['qty'] ?? []))[$i] ?? 0);
+                if ($qty < 1)           throw new UserError('Enter a valid quantity for every part.');
+                if (isset($need[$sku])) throw new UserError('A part can only be added once to a work order.');
+                $need[$sku] = $qty;
             }
 
-            run($link, "UPDATE repairs SET repair_diagnosis = ?, repair_notes = ?, repair_status = 'in_progress'
-                        WHERE repair_id = ?", 'ssi', $diag, $notes, $id);
+            // also blocks a work order that was already submitted
+            $job = run($link, "SELECT repair_status FROM repairs WHERE repair_id = ? AND user_id = ? FOR UPDATE", 'ii', $id, $uid)->get_result()->fetch_assoc();
+            if (!$job || $job['repair_status'] !== 'pending') throw new UserError('This job cannot accept a work order.');
 
-            $link->commit();
-            $result = ['ok', 'Work order submitted. Stock updated and job is now In Progress.'];
-        } catch (Throwable $e) {
-            $link->rollback();
-            $result = ['err', $e instanceof RuntimeException ? $e->getMessage() : 'Something went wrong. Nothing was saved.'];
-        }
-        back(...$result);
+            ksort($need); // lock parts in a fixed order so two work orders cannot deadlock
+            foreach ($need as $sku => $qty) {
+                $part = run($link, "SELECT parts_id, parts_name, quantity FROM parts WHERE sku = ? AND parts_status = 'active' FOR UPDATE", 's', $sku)
+                        ->get_result()->fetch_assoc();
+                if (!$part) throw new UserError("Part not found: $sku");
+                if ($part['quantity'] < $qty) throw new UserError("Not enough stock for {$part['parts_name']} (available: {$part['quantity']}).");
+                run($link, "INSERT INTO repair_part (repair_id, parts_id, quantity_used) VALUES (?, ?, ?)", 'iii', $id, $part['parts_id'], $qty);
+                run($link, "UPDATE parts SET quantity = quantity - ? WHERE parts_id = ?", 'ii', $qty, $part['parts_id']);
+            }
+
+            run($link, "UPDATE repairs SET repair_diagnosis = ?, repair_notes = ?, repair_status = 'in_progress' WHERE repair_id = ?", 'ssi', $diag, $notes, $id);
+            logAction($link, $id, $uid, 'work_order');
+        }, 'Work order submitted. Stock updated and job is now In Progress.');
     }
 
     // Completed
     if ($action === 'complete') {
-        $changed = run($link, "UPDATE repairs SET repair_status = 'completed'
-                               WHERE repair_id = ? AND user_id = ? AND repair_status = 'in_progress'",
-                       'ii', $id, $userId)->affected_rows;
-        back($changed ? 'ok' : 'err', $changed ? 'Job marked as Completed.' : 'Job cannot be completed.');
+        transact($link, function () use ($link, $id, $uid) {
+            $changed = run($link, "UPDATE repairs SET repair_status = 'completed' WHERE repair_id = ? AND user_id = ? AND repair_status = 'in_progress'",
+                           'ii', $id, $uid)->affected_rows;
+            if (!$changed) throw new UserError('Job cannot be completed.');
+            logAction($link, $id, $uid, 'completed');
+        }, 'Job marked as Completed.');
     }
 }
 
-/* ---------- Data ---------- */
-// Jobs nobody has accepted yet
-$available = run($link, "SELECT * FROM repairs WHERE user_id IS NULL AND repair_status = 'pending' ORDER BY repair_id")
-             ->get_result()->fetch_all(MYSQLI_ASSOC);
-
-// My jobs (status filter only; the search box filters live in the browser)
-$status = $_GET['status'] ?? '';
-
-$sql   = "SELECT * FROM repairs WHERE user_id = ?";
-$types = 'i';
-$args  = [$userId];
-
-if (isset(STATUS_LABEL[$status])) {
-    $sql  .= " AND repair_status = ?";
-    $types .= 's';
-    $args[] = $status;
-}
-$rows = run($link, $sql . " ORDER BY repair_id DESC", $types, ...$args)->get_result()->fetch_all(MYSQLI_ASSOC);
-
-// Parts used on my jobs
-$used = [];
-$res = run($link, "SELECT rp.repair_id, p.parts_name AS name, rp.quantity_used AS qty
-                   FROM repair_part rp JOIN parts p ON p.parts_id = rp.parts_id
-                   WHERE rp.repair_id IN (SELECT repair_id FROM repairs WHERE user_id = ?)", 'i', $userId)->get_result();
-foreach ($res as $r) $used[$r['repair_id']][] = ['name' => $r['name'], 'qty' => $r['qty']];
-
-// Data for the Details popup
-$jobs = [];
-foreach ($rows as $r) {
-    $jobs[$r['repair_id']] = [
-        'code'   => 'RPR-' . $r['repair_id'],
-        'diag'   => $r['repair_diagnosis'],
-        'notes'  => $r['repair_notes'],
-        'status' => $r['repair_status'],
-        'parts'  => $used[$r['repair_id']] ?? [],
-    ];
-}
-
-// In-stock parts for the Work Order search
-$stock = run($link, "SELECT sku, parts_name, quantity FROM parts
-                     WHERE parts_status = 'active' AND quantity > 0 ORDER BY parts_name")
-         ->get_result()->fetch_all(MYSQLI_ASSOC);
+[$rows, $page, $pages, $f] = searchRepairs($link, $uid); // my jobs only
+$parts = partsMap($link, $rows);
+$available = run($link, "SELECT * FROM repairs WHERE user_id IS NULL AND repair_status = 'pending' ORDER BY repair_id")->get_result()->fetch_all(MYSQLI_ASSOC);
+$stock = run($link, "SELECT sku, parts_name, quantity FROM parts WHERE parts_status = 'active' AND quantity > 0 ORDER BY parts_name")->get_result()->fetch_all(MYSQLI_ASSOC);
 
 $flash = $_SESSION['flash'] ?? null;
 unset($_SESSION['flash']);
-
-$pill  = ['pending' => 'warn', 'in_progress' => 'blue', 'completed' => 'ok'];
-$flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -157,22 +204,11 @@ $flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../css/style.css">
     <link rel="stylesheet" href="../../css/repair-job.css">
+    <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js"></script>
 </head>
 <body class="role-technician">
 <div class="shell">
-    <aside class="side">
-        <div class="brand"><span class="mark">P</span>PRISM</div>
-        <div class="session" style="margin:22px 0 14px">
-            <p class="eyebrow">Workspace</p>
-            <b style="color:#fff">Technician</b>
-        </div>
-        <nav id="nav-list">
-            <a class="nav" href="dashboard.php">Dashboard</a>
-            <a class="nav" href="inventory.php">Inventory</a>
-            <a class="nav" href="purchasing.php">Purchasing</a>
-            <a class="nav active" href="repairs_technician.php">Repairs</a>
-        </nav>
-    </aside>
+    <?php include __DIR__ . '/repairs_sidebar.php'; ?>
 
     <main class="main">
         <div class="top">
@@ -180,7 +216,7 @@ $flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
                 <p class="eyebrow">Repair Operations</p>
                 <h1 style="margin:2px 0 0">Repairs</h1>
             </div>
-            <div class="muted"><?= h($userName) ?> &middot; <a href="logout.php">Logout</a></div>
+            <div class="muted"><?= h($me['name']) ?></div>
         </div>
 
         <?php if ($flash): ?>
@@ -190,10 +226,9 @@ $flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
         <!-- Available jobs -->
         <div class="card">
             <h2 class="h2">Available Repair Jobs</h2>
-            <p class="muted">The first technician to accept a job becomes its assigned technician.</p>
             <div class="table-wrap">
-           <table class="avail-table">
-                        <tr><th>Job ID</th><th>Customer</th><th>Phone Model</th><th>Complaint</th><th class="r">Action</th></tr>
+                <table class="avail-table">
+                    <tr><th>Job ID</th><th>Customer</th><th>Phone Model</th><th>Complaint</th><th class="r">Action</th></tr>
                     <?php foreach ($available as $a): ?>
                         <tr>
                             <td><b class="mono">RPR-<?= (int)$a['repair_id'] ?></b></td>
@@ -218,27 +253,26 @@ $flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
 
         <!-- My jobs -->
         <div class="card">
-            <form method="get" class="grid-form" style="margin-bottom:14px">
+            <form method="get" id="filterForm" class="grid-form" style="margin-bottom:14px">
                 <label>Search
-                    <input class="input" id="fSearch" autocomplete="off" placeholder="Job ID, customer, phone model or IMEI">
+                    <input class="input" id="fSearch" name="q" value="<?= h($f['q']) ?>" autocomplete="off" placeholder="Job ID, customer, phone number, model or IMEI">
                 </label>
                 <label>Status
                     <select class="input" name="status">
                         <option value="">All statuses</option>
                         <?php foreach (STATUS_LABEL as $key => $label): ?>
-                            <option value="<?= $key ?>" <?= $status === $key ? 'selected' : '' ?>><?= $label ?></option>
+                            <option value="<?= $key ?>" <?= $f['status'] === $key ? 'selected' : '' ?>><?= $label ?></option>
                         <?php endforeach; ?>
                     </select>
                 </label>
-                <div class="form-end row-actions"><button class="btn secondary">Filter</button></div>
             </form>
 
             <div class="table-wrap">
-                <table id="repairTable" class="fixed-table">
+                <table class="fixed-table">
                     <thead>
                     <tr>
                         <th>Job ID</th><th>Customer Name</th><th>Phone Number</th><th>Phone Model</th><th>IMEI</th>
-                        <th>Complaint</th><th>Assigned Technician</th><th>Status</th><th class="r">Actions</th>
+                        <th>Complaint</th><th>Status</th><th class="r">Actions</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -250,18 +284,17 @@ $flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
                             <td><?= h($r['phone_model']) ?></td>
                             <td class="mono"><?= h($r['imei']) ?></td>
                             <td><?= h($r['complaint']) ?></td>
-                            <td><?= h($userName) ?></td>
-                            <td><span class="pill <?= $pill[$r['repair_status']] ?? '' ?>"><?= h(STATUS_LABEL[$r['repair_status']] ?? $r['repair_status']) ?></span></td>
+                            <td><?= pill($r['repair_status']) ?></td>
                             <td class="r"><button type="button" class="btn secondary sm" onclick="openJob(<?= (int)$r['repair_id'] ?>)">Details</button></td>
                         </tr>
                     <?php endforeach; ?>
-
-                    <tr id="noMatch" <?= $rows ? 'hidden' : '' ?>>
-                        <td colspan="9" class="muted" style="text-align:center">No repair jobs found.</td>
-                    </tr>
+                    <?php if (!$rows): ?>
+                        <tr><td colspan="8" class="muted center">No repair job found.</td></tr>
+                    <?php endif; ?>
                     </tbody>
                 </table>
             </div>
+            <?= pager($page, $pages) ?>
         </div>
     </main>
 </div>
@@ -279,8 +312,8 @@ $flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
 
         <div class="modal-body">
             <div class="grid-form" style="grid-template-columns:1fr">
-                <label>Diagnosis<textarea class="input" name="diagnosis" rows="3" required></textarea></label>
-                <label>Repair Notes<textarea class="input" name="repair_notes" rows="3" required></textarea></label>
+                <label><span>Diagnosis <span class="req">*</span></span><textarea class="input" name="diagnosis" rows="3" required></textarea></label>
+                <label><span>Repair Notes <span class="req">*</span></span><textarea class="input" name="repair_notes" rows="3" required></textarea></label>
             </div>
 
             <div class="row-actions" style="justify-content:space-between;margin:18px 0 10px">
@@ -299,7 +332,7 @@ $flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
     </form>
 </dialog>
 
-<!-- Read-only details -->
+<!-- Read-only details (Completed button only while In Progress) -->
 <dialog id="detail" class="modal">
     <div class="modal-head">
         <h3 id="dTitle"></h3>
@@ -320,68 +353,59 @@ $flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
 
 <script>
 const $id   = x => document.getElementById(x);
-const JOBS  = <?= json_encode($jobs ?: new stdClass, $flags) ?>;
-const STOCK = <?= json_encode($stock, $flags) ?>;
+const node  = (tag, text = '', cls = '') => Object.assign(document.createElement(tag), { textContent: text, className: cls });
+const JOBS  = <?= jobsJson($rows, $parts) ?>;
+const STOCK = <?= json_encode($stock, JSON_SAFE) ?>;
 
-/* ----- Live search: no Enter needed, ignores upper/lower case ----- */
-const fSearch = $id('fSearch');
+/* ----- Search and filter: submit as you type, no Enter needed ----- */
+const filterForm = $id('filterForm'), fSearch = $id('fSearch');
+let searchTimer;
+fSearch.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => filterForm.submit(), 400); });
+filterForm.querySelector('select').addEventListener('change', () => filterForm.submit());
+if (fSearch.value) { fSearch.focus(); fSearch.setSelectionRange(fSearch.value.length, fSearch.value.length); }
 
-function liveSearch() {
-    const q = fSearch.value.trim().toLowerCase();
-    let shown = 0;
+/* ----- Open a job: pending = work order form, otherwise read-only details ----- */
+function openJob(id) {
+    const job = JOBS[id];
+    if (job.status !== 'pending') return showJob(id);
 
-    document.querySelectorAll('#repairTable tbody tr:not(#noMatch)').forEach(tr => {
-        // search in Job ID, Customer, Phone No, Model, IMEI
-        const text = [...tr.cells].slice(0, 5).map(td => td.textContent).join(' ').toLowerCase();
-        const ok = text.includes(q);
-        tr.hidden = !ok;
-        if (ok) shown++;
-    });
-
-    $id('noMatch').hidden = shown > 0;
+    $id('woForm').reset();
+    $id('woId').value = id;
+    $id('woTitle').textContent = 'Work Order · ' + job.code;
+    $id('woRows').innerHTML = '';
+    woNote('');
+    woAddRow();
+    $id('workOrder').showModal();
 }
 
-fSearch.addEventListener('input', liveSearch);
-fSearch.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
-liveSearch();
-
-/* ----- open a job: pending = work order form, otherwise read-only details ----- */
-function openJob(id) {
-    const j = JOBS[id];
-    if (j.status === 'pending') {
-        $id('woId').value = id;
-        $id('woTitle').textContent = 'Work Order · ' + j.code;
-        $id('woRows').innerHTML = '';
-        woAddRow();
-        $id('workOrder').showModal();
-        return;
-    }
-    $id('dTitle').textContent = 'Work Order · ' + j.code;
-    $id('dDiag').textContent  = j.diag  || '—';
-    $id('dNotes').textContent = j.notes || '—';
+function showJob(id) {
+    const job = JOBS[id];
+    $id('dTitle').textContent = 'Work Order · ' + job.code;
+    $id('dDiag').textContent  = job.diag  || '—';
+    $id('dNotes').textContent = job.notes || '—';
     $id('dId').value = id;
-    $id('dComplete').style.display = j.status === 'in_progress' ? '' : 'none'; // only while In Progress
-    $id('dParts').innerHTML = j.parts.length ? '' : '<li class="muted">No parts recorded</li>';
-    j.parts.forEach(p => {
-        const li = document.createElement('li');
-        li.innerHTML = '<span></span><b></b>';
-        li.firstChild.textContent = p.name;
-        li.lastChild.textContent  = 'Qty ' + p.qty;
-        $id('dParts').append(li);
-    });
+    $id('dComplete').style.display = job.status === 'in_progress' ? '' : 'none';
+    $id('dParts').replaceChildren(...(job.parts.length
+        ? job.parts.map(p => {
+            const qty = node('div', '', 'qty'), li = node('li');
+            qty.append(node('small', 'Quantity'), node('b', p.qty));
+            li.append(node('span', p.name), qty);
+            return li;
+        })
+        : [node('li', 'No parts recorded', 'muted')]));
     $id('detail').showModal();
 }
 
-/* ----- Work order parts: one row = search box + qty + Remove ----- */
+/* ----- Work order parts: one row = search box + quantity + Remove ----- */
 const woRows = () => [...$id('woRows').children];
 const rowSku = r => r.querySelector('[name="part[]"]').value;
-const woNote = t => { $id('woNote').textContent = t; };
 const rowQty = r => parseInt(r.querySelector('[name="qty[]"]').value, 10);
+const woNote = t => { $id('woNote').textContent = t; };
 
 function woAddRow() {
-    const errs = woValid();
+    const errs = woCheck(true);
     if (!errs.length && woRows().some(r => !rowSku(r))) errs.push('Select a part in the current row first.');
-    if (errs.length) { woNote('Cannot add another part yet: ' + errs[0]); return; }
+    if (errs.length) return woNote('Cannot add another part yet: ' + errs[0]);
 
     const row = document.createElement('div');
     row.className = 'wo-row';
@@ -391,21 +415,25 @@ function woAddRow() {
                     '<button type="button" class="btn secondary">Remove</button><small class="wo-rowerr"></small>';
     const [box, qty, remove] = row.children, [txt, list, sku] = box.children;
 
-    txt.oninput   = () => { sku.value = ''; woSuggest(txt, list, sku); woCheck(); };
-    txt.onfocus   = () => woSuggest(txt, list, sku);
-    txt.onblur    = () => { list.hidden = true; };
-    qty.oninput   = woCheck;
+    txt.oninput    = () => { sku.value = ''; qty.removeAttribute('max'); woCheck(); woSuggest(txt, list, sku, qty); };
+    txt.onfocus    = () => woSuggest(txt, list, sku, qty);
+    txt.onblur     = () => { list.hidden = true; };
+    qty.oninput    = () => woCheck();
     remove.onclick = () => { row.remove(); if (!woRows().length) woAddRow(); woCheck(); };
     [txt, qty].forEach(i => i.onkeydown = e => { if (e.key === 'Enter') e.preventDefault(); });
 
     $id('woRows').append(row);
 }
 
-/* dropdown of in-stock parts */
-function woSuggest(txt, list, sku) {
-    const q = txt.value.trim().toLowerCase();
+/* Dropdown of in-stock parts. A part already in the work order is not offered again. */
+function woSuggest(txt, list, sku, qty) {
+    const q     = txt.value.trim().toLowerCase();
+    const taken = woRows().map(rowSku).filter(s => s && s !== sku.value);
+    const match = STOCK.filter(p => (p.parts_name + ' ' + p.sku).toLowerCase().includes(q));
+    const free  = match.filter(p => !taken.includes(p.sku)).slice(0, 8);
+
     list.innerHTML = '';
-    STOCK.filter(p => (p.parts_name + ' ' + p.sku).toLowerCase().includes(q)).slice(0, 8).forEach(p => {
+    free.forEach(p => {
         const li = document.createElement('li');
         li.innerHTML = '<span></span><small></small>';
         li.firstChild.textContent = p.parts_name + ' (' + p.sku + ')';
@@ -414,51 +442,39 @@ function woSuggest(txt, list, sku) {
             e.preventDefault();
             txt.value = li.firstChild.textContent;
             sku.value = p.sku;
+            qty.max   = p.quantity;               // quantity cannot go above the available stock
             list.hidden = true;
             woCheck();
         };
         list.append(li);
     });
+    if (match.length && !free.length) list.innerHTML = '<li class="muted">Already in this work order</li>';
     list.hidden = !list.children.length;
 }
 
-/* stock check: total qty of the same part across all rows must not exceed stock. Returns the list of problems */
-function woCheck() {
-    const total = {}, errors = [];
-    woRows().forEach(r => { if (rowSku(r)) total[rowSku(r)] = (total[rowSku(r)] || 0) + (rowQty(r) || 0); });
-
+/* Checks every row and shows the problem next to it. strict = also reject text typed without picking a part. */
+function woCheck(strict = false) {
+    const errs = [];
     woRows().forEach(r => {
-        const p = STOCK.find(x => x.sku === rowSku(r));
+        const p = STOCK.find(x => x.sku === rowSku(r)), q = rowQty(r);
         let msg = '';
-        if (p && !(rowQty(r) >= 1)) msg = 'Enter a valid quantity.';
-        else if (p && total[p.sku] > p.quantity) msg = 'Not enough stock for ' + p.parts_name + ' (available: ' + p.quantity + ').';
+        if (strict && !rowSku(r) && r.querySelector('input').value.trim()) msg = 'Select a part from the list.';
+        else if (p && !(q >= 1))      msg = 'Enter a valid quantity.';
+        else if (p && q > p.quantity) msg = 'Not enough stock for ' + p.parts_name + ' (available: ' + p.quantity + ').';
         r.querySelector('.wo-rowerr').textContent = msg;
-        if (msg) errors.push(msg);
+        if (msg) errs.push(msg);
     });
-    if (!errors.length) woNote('');
-    return errors;
+    if (!errs.length) woNote('');
+    return errs;
 }
 
-/* also reject rows where text was typed but no part was picked from the list */
-function woValid() {
-    const errors = woCheck();
-    woRows().forEach(r => {
-        if (!rowSku(r) && r.querySelector('input').value.trim() !== '') {
-            r.querySelector('.wo-rowerr').textContent = 'Select a part from the list.';
-            errors.push('Select a part from the list.');
-        }
-    });
-    return errors;
-}
-
-/* blocked submit: tell the technician why */
+/* Blocked submit: tell the technician why (the server checks everything again) */
 $id('woForm').addEventListener('submit', e => {
-    const errs = woValid();
-    if (errs.length) {
-        e.preventDefault();
-        woNote('Cannot submit: ' + [...new Set(errs)].join(' '));
-    }
+    const errs = woCheck(true);
+    if (errs.length) { e.preventDefault(); woNote('Cannot submit: ' + [...new Set(errs)].join(' ')); }
 });
+
+lucide.createIcons();
 </script>
 </body>
 </html>
