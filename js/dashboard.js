@@ -90,7 +90,10 @@ function closeModal() {
 
 // Sidebar Navigation
 
-function makeNavigation(role) {
+function makeNavigation(role, options = {}) {
+
+    const activePage = options.activePage || 'Dashboard';
+    const repairsDisabled = options.repairsDisabled === true;
 
     const perms = PERMISSIONS[role] || {};
     const inventoryPage = role === 'Technician'
@@ -128,15 +131,17 @@ function makeNavigation(role) {
             name: 'Repairs',
             href: `/SQA_Prism/views/M4_ManageRepairJob/${repairPage}`,
             icon: 'wrench',
-            allowed: !!perms.repairs
+            allowed: !!perms.repairs,
+            disabled: repairsDisabled
         }
     ];
 
     $('#nav-list').innerHTML = items
         .filter(item => item.allowed)
         .map(item => `
-            <a class="nav ${item.name === 'Dashboard' ? 'active' : ''}"
-               href="${item.href}">
+            <a class="nav ${item.name === activePage ? 'active' : ''}"
+               href="${item.href}"
+               ${item.disabled ? 'aria-disabled="true" title="Repairs are not available in the inventory module" onclick="return false;"' : ''}>
 
                 <i data-lucide="${item.icon}" width="18"></i>
 
@@ -149,6 +154,29 @@ function makeNavigation(role) {
     iconRefresh();
 }
 
+window.makeNavigation = makeNavigation;
+
+function initializeDashboardHeader(name, initials) {
+    const profileName = $('#profile-name');
+    const avatar = $('#avatar');
+    const notificationButton = $('#notification-button');
+
+    if (profileName) profileName.textContent = name || '';
+    if (avatar) avatar.textContent = initials || '';
+
+    if (notificationButton && notificationButton.dataset.bound !== 'true') {
+        notificationButton.dataset.bound = 'true';
+        notificationButton.addEventListener('click', () => modal(
+            'Notifications',
+            `<p class="text-sm text-slate-500">Notifications will be connected after the relevant modules are integrated.</p>`
+        ));
+    }
+
+    iconRefresh();
+}
+
+window.initializeDashboardHeader = initializeDashboardHeader;
+window.logout = logout;
 
 // Dashboard Metric Cards
 function metric(icon, title, value, description) {
@@ -250,14 +278,14 @@ async function logout() {
 
     try {
 
-        await fetch('api/logout.php', {
+        await fetch('/SQA_Prism/api/logout.php', {
             method: 'POST',
             credentials: 'same-origin'
         });
 
     } finally {
 
-        window.location.replace('index.php');
+        window.location.replace('/SQA_Prism/index.php');
 
     }
 }
@@ -274,7 +302,7 @@ async function bootDashboard() {
 
         if (response.status === 401) {
 
-            window.location.replace('index.php');
+            window.location.replace('/SQA_Prism/index.php');
             return;
 
         }
@@ -291,7 +319,7 @@ async function bootDashboard() {
 
         if (!result.success || !result.user) {
 
-            window.location.replace('index.php');
+            window.location.replace('/SQA_Prism/index.php');
             return;
 
         }
@@ -367,4 +395,6 @@ async function bootDashboard() {
     }
 }
 
-bootDashboard();
+if ($('#page-content')) {
+    bootDashboard();
+}
