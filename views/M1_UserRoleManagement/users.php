@@ -65,7 +65,6 @@ function safe($value) {
 
     <!-- ================= SIDEBAR ================= -->
 
-<<<<<<< Updated upstream
     <aside class="side">
 
         <!-- PRISM Logo -->
@@ -153,9 +152,6 @@ function safe($value) {
         </button>
 
     </aside>
-=======
-    <?php $activePage = 'Users'; include __DIR__ . '/../../navigation.php'; ?>
->>>>>>> Stashed changes
 
     <!-- ================= MAIN CONTENT ================= -->
 

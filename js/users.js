@@ -434,7 +434,6 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") closeOverlay();
 });
 
-<<<<<<< Updated upstream
 // Sign out
 $("#signout-side").addEventListener("click", async () => {
   try {
@@ -451,7 +450,5 @@ $("#signout-side").addEventListener("click", async () => {
   }
 });
 
-=======
->>>>>>> Stashed changes
 icons();
 loadUsers();
