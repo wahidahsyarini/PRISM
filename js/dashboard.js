@@ -88,6 +88,7 @@ function closeModal() {
     $('#overlay-root').innerHTML = '';
 }
 
+<<<<<<< Updated upstream
 // Sidebar Navigation
 
 function makeNavigation(role, options = {}) {
@@ -156,6 +157,8 @@ function makeNavigation(role, options = {}) {
 
 window.makeNavigation = makeNavigation;
 
+=======
+>>>>>>> Stashed changes
 function initializeDashboardHeader(name, initials) {
     const profileName = $('#profile-name');
     const avatar = $('#avatar');
@@ -176,7 +179,7 @@ function initializeDashboardHeader(name, initials) {
 }
 
 window.initializeDashboardHeader = initializeDashboardHeader;
-window.logout = logout;
+
 
 // Dashboard Metric Cards
 function metric(icon, title, value, description) {
@@ -273,6 +276,7 @@ function renderDashboard() {
     iconRefresh();
 }
 
+<<<<<<< Updated upstream
 // Logout
 async function logout() {
 
@@ -290,6 +294,8 @@ async function logout() {
     }
 }
 
+=======
+>>>>>>> Stashed changes
 // Initialize Dashboard
 async function bootDashboard() {
 
@@ -349,16 +355,7 @@ async function bootDashboard() {
                 .join('')
                 .toUpperCase();
 
-        // Render sidebar based on user role
-        makeNavigation(activeUser.role);
-
-        // Sign out
-        $('#signout-side').addEventListener(
-            'click',
-            logout
-        );
-
-        // Notifications
+// Notifications
         $('#notification-button').addEventListener(
             'click',
             () => modal(
