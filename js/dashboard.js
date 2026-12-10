@@ -102,6 +102,12 @@ function makeNavigation(role, options = {}) {
             ? 'salesperson_inventory.php'
             : 'admin_inventory.php';
 
+    const repairPage = role === 'Technician'
+    ? 'repairs_technician.php'
+    : role === 'Salesperson'
+        ? 'repairs_salesperson.php'
+        : 'repairs_admin.php';
+        
     const items = [
         {
             name: 'Dashboard',
@@ -123,7 +129,7 @@ function makeNavigation(role, options = {}) {
         },
         {
             name: 'Repairs',
-            href: repairsDisabled ? '#' : '/SQA_Prism/views/module_template.php?module=repairs',
+            href: `/SQA_Prism/views/M4_ManageRepairJob/${repairPage}`,
             icon: 'wrench',
             allowed: !!perms.repairs,
             disabled: repairsDisabled
