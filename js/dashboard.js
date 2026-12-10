@@ -111,25 +111,25 @@ function makeNavigation(role, options = {}) {
     const items = [
         {
             name: 'Dashboard',
-            href: '/SQA_Prism/dashboard.php',
+            href: '/prism_prototype/PRISM_PROTOTYPE/dashboard.php',
             icon: 'layout-dashboard',
             allowed: true
         },
         {
             name: 'Users',
-            href: '/SQA_Prism/views/M1_UserRoleManagement/users.php',
+            href: '/prism_prototype/PRISM_PROTOTYPE/views/M1_UserRoleManagement/users.php',
             icon: 'users',
             allowed: !!perms.users
         },
         {
             name: 'Inventory',
-            href: `/SQA_Prism/views/M2_ManageInventory/${inventoryPage}`,
+            href: `/prism_prototype/PRISM_PROTOTYPE/views/M2_ManageInventory/${inventoryPage}`,
             icon: 'package',
             allowed: !!perms.inventory
         },
         {
             name: 'Repairs',
-            href: `/SQA_Prism/views/M4_ManageRepairJob/${repairPage}`,
+            href: `/prism_prototype/PRISM_PROTOTYPE/views/M4_ManageRepairJob/${repairPage}`,
             icon: 'wrench',
             allowed: !!perms.repairs,
             disabled: repairsDisabled
@@ -278,14 +278,14 @@ async function logout() {
 
     try {
 
-        await fetch('/SQA_Prism/api/logout.php', {
+        await fetch('/prism_prototype/PRISM_PROTOTYPE/api/logout.php', {
             method: 'POST',
             credentials: 'same-origin'
         });
 
     } finally {
 
-        window.location.replace('/SQA_Prism/index.php');
+        window.location.replace('/prism_prototype/PRISM_PROTOTYPE/index.php');
 
     }
 }
@@ -302,7 +302,7 @@ async function bootDashboard() {
 
         if (response.status === 401) {
 
-            window.location.replace('/SQA_Prism/index.php');
+            window.location.replace('/prism_prototype/PRISM_PROTOTYPE/index.php');
             return;
 
         }
@@ -319,7 +319,7 @@ async function bootDashboard() {
 
         if (!result.success || !result.user) {
 
-            window.location.replace('/SQA_Prism/index.php');
+            window.location.replace('/prism_prototype/PRISM_PROTOTYPE/index.php');
             return;
 
         }
