@@ -96,17 +96,27 @@
     });
   }
 
-  function renderSupplierOptions() {
+    function renderSupplierOptions() {
     const sel = $('#po-supplier');
-    if (!sel) return;
+    if (!sel) {
+        console.log("ERROR: #po-supplier dropdown not found in HTML!");
+        return;
+    }
     
-    // Filter ONLY active suppliers (case-insensitive)
+    console.log("Building supplier dropdown. Total suppliers:", suppliers.length);
+    
+    // Filter active
     const active = suppliers.filter(s => String(s.status).toLowerCase() === 'active');
+    console.log("Active suppliers found:", active.length);
+
     const current = sel.value;
     
-    sel.innerHTML = `<option value="">— Choose supplier —</option>` +
-      active.map(s => `<option value="${s.id}">${esc(s.code + ' — ' + s.name)}</option>`).join('');
-      
+    let html = `<option value="">— Choose supplier —</option>`;
+    active.forEach(s => {
+        html += `<option value="${s.id}">${esc(s.code + ' — ' + s.name)}</option>`;
+    });
+    
+    sel.innerHTML = html;
     if (current) sel.value = current;
   }
 
@@ -292,18 +302,31 @@
     const row = node.querySelector('.po-item-row');
     const sel = row.querySelector('.po-item-part');
     
-    sel.innerHTML = `<option value="" data-price="0">— Choose part —</option>` +
-      (parts.length > 0
-        ? parts.map(p => `<option value="${p.parts_id}" data-price="${p.parts_price}">${esc((p.sku || '') + ' — ' + (p.parts_name || ''))}</option>`).join('')
-        : '<option value="">No parts found in database</option>');
+    if (!sel) {
+        console.log("ERROR: part dropdown not found in template!");
+    }
+
+    let html = `<option value="" data-price="0">— Choose part —</option>`;
+    if (parts.length > 0) {
+        parts.forEach(p => {
+            html += `<option value="${p.parts_id}" data-price="${p.parts_price}">${esc((p.sku || '') + ' — ' + (p.parts_name || ''))}</option>`;
+        });
+    } else {
+        html = `<option value="">No parts found in database</option>`;
+    }
+    
+    sel.innerHTML = html;
         
     if (preselect) sel.value = String(preselect);
     row.querySelector('.po-item-qty').value = qty;
     poList.appendChild(node);
+    
     if (window.lucide) lucide.createIcons();
+    
     row.querySelector('.js-remove-po-item').addEventListener('click', () => { row.remove(); refreshRemoveButtons(); recalcTotal(); });
     sel.addEventListener('change', recalcTotal);
     row.querySelector('.po-item-qty').addEventListener('input', recalcTotal);
+    
     refreshRemoveButtons();
     recalcTotal();
   }
@@ -318,8 +341,12 @@
   }
 
   async function openPoModal(mode, id = null) {
-    if (!poModal) return;
-    parts = []; // Force reload
+    if (!poModal) {
+        console.log("ERROR: PO modal not found in HTML!");
+        return;
+    }
+    
+    parts = []; 
     await loadParts(); 
     
     $('#po-form-error').textContent = '';
@@ -331,15 +358,19 @@
       const data = await api(API_POS + '?id=' + id);
       if (!data.success) { toast(data.message || 'Unable to load PO', 'err'); return; }
       const po = data.purchase;
-      $('#po-id').value = po.id;
-      $('#po-supplier').value = String(po.supplier_id);
+      
+      const supSelect = $('#po-supplier');
+      if(supSelect) supSelect.value = String(po.supplier_id);
+      
       $('#po-expected').value = po.expected_date || '';
       $('#po-remark').value = po.remark || '';
       (po.items || []).forEach(it => addPoRow(it.parts_id, it.quantity));
     } else {
       $('#po-modal-title').textContent = 'Create Purchase Order';
       $('#po-id').value = '';
-      $('#po-supplier').value = '';
+      const supSelect = $('#po-supplier');
+      if(supSelect) supSelect.value = '';
+      
       $('#po-expected').value = '';
       $('#po-remark').value = '';
       addPoRow();
