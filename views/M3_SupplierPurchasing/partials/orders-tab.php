@@ -56,21 +56,26 @@
         </div>
         <form class="grid-form" id="po-form" novalidate>
             <input type="hidden" name="id" id="po-id">
+            
             <label>Supplier
                 <select class="input" name="supplier_id" id="po-supplier" required>
                     <option value="">— Choose supplier —</option>
                 </select>
             </label>
+            
             <label>Order Date
                 <input class="input" type="date" id="po-order-date" disabled>
                 <span class="field-hint">Set automatically to today.</span>
             </label>
+            
             <label>Expected Delivery
                 <input class="input" type="date" name="expected_date" id="po-expected">
             </label>
+            
             <label style="grid-column:1/-1;">Remark
                 <textarea class="input" name="purchase_remark" id="po-remark" rows="2" maxlength="500"></textarea>
             </label>
+            
             <div class="po-items" style="grid-column:1/-1;">
                 <div class="po-items-head">
                     <h4>Required Parts</h4>
@@ -79,6 +84,7 @@
                 <div id="po-items-list"></div>
                 <p class="po-total">Total: <b id="po-total">RM 0.00</b></p>
             </div>
+            
             <div class="form-actions">
                 <button type="button" class="btn secondary js-close-po">Cancel</button>
                 <button type="submit" class="btn primary">Save Purchase Order</button>
@@ -90,6 +96,7 @@
 
 <template id="po-item-template">
     <div class="po-item-row">
+        <!-- This ID/class is what the JS looks for -->
         <select class="input po-item-part" name="part_id[]" required></select>
         <input class="input po-item-qty" type="number" name="quantity[]" min="1" value="1" required>
         <button type="button" class="icon-btn delete js-remove-po-item" title="Remove"><i data-lucide="trash-2" width="15"></i></button>
