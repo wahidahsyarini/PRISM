@@ -5,11 +5,33 @@
   let csrf = '';
   let suppliers = [];
   let parts = [];
+  const PAGE_SIZE = 20;
+  let supplierPage = 1;
+  let poPage = 1;
 
   const $  = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const fmtRM   = (n) => 'RM ' + Number(n || 0).toFixed(2);
   const fmtDate = (d) => d ? new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' }) : '—';
+
+  function drawPager(selector, page, total, noun, changePage) {
+    const pager = $(selector);
+    if (!pager) return 1;
+    const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    page = Math.min(page, pages);
+    const first = total ? (page - 1) * PAGE_SIZE + 1 : 0;
+    const last = Math.min(page * PAGE_SIZE, total);
+    pager.innerHTML = `
+      <span class="pager-info">Showing ${first}–${last} of ${total} ${noun}</span>
+      <div class="pager-controls">
+        <button class="btn secondary sm" type="button" data-pager-prev ${page <= 1 ? 'disabled' : ''}>Previous</button>
+        <span class="pager-page">Page ${page} of ${pages}</span>
+        <button class="btn secondary sm" type="button" data-pager-next ${page >= pages ? 'disabled' : ''}>Next</button>
+      </div>`;
+    pager.querySelector('[data-pager-prev]')?.addEventListener('click', () => changePage(page - 1));
+    pager.querySelector('[data-pager-next]')?.addEventListener('click', () => changePage(page + 1));
+    return page;
+  }
 
   const API_SUPPLIERS = '/prism_prototype/PRISM_PROTOTYPE/api/suppliers.php';
   const API_POS       = '/prism_prototype/PRISM_PROTOTYPE/api/purchase-orders.php';
@@ -63,7 +85,8 @@
     const tbody = $('#supplier-table tbody');
     if (!tbody) return;
     if (!suppliers.length) {
-      tbody.innerHTML = `<tr><td class="empty-row" colspan="${isAdmin ? 7 : 6}">No suppliers yet.</td></tr>`;
+      tbody.innerHTML = `<tr data-list-empty><td class="empty-row" colspan="${isAdmin ? 7 : 6}">No suppliers yet.</td></tr>`;
+      supplierPage = drawPager('#supplier-pager', 1, 0, 'suppliers', () => {});
       return;
     }
     
@@ -74,16 +97,13 @@
       let actions = '';
       if (isAdmin) {
         actions = `
-        <td>
-          <div class="row-actions" style="display: flex; gap: 5px; align-items: center;">
-            <button type="button" class="btn sm secondary js-edit-supplier" title="Edit"
+        <td class="purchasing-actions-cell">
+          <div class="row-actions purchasing-actions">
+            <button type="button" class="purchasing-action js-edit-supplier" title="Edit supplier" aria-label="Edit supplier"
               data-id="${s.id}" data-name="${s.name}" data-contact="${s.contact_person || ''}"
-              data-email="${s.email || ''}" data-address="${s.address || ''}" data-status="${status}">
-              Edit
-            </button>
-            <button type="button" class="btn sm danger js-delete-supplier" title="Delete"
-              data-id="${s.id}" data-name="${s.name}" ${isInactive ? '' : 'disabled'} style="background:#fee2e2; color:#b91c1c; border:none;">
-              Delete
+              data-email="${s.email || ''}" data-address="${s.address || ''}" data-status="${status}"><i data-lucide="pencil" width="18" height="18"></i></button>
+            <button type="button" class="purchasing-action is-danger js-delete-supplier" title="Delete supplier" aria-label="Delete supplier"
+              data-id="${s.id}" data-name="${s.name}" ${isInactive ? '' : 'disabled'}><i data-lucide="trash-2" width="18" height="18"></i>
             </button>
           </div>
         </td>`;
@@ -107,12 +127,40 @@
   }
 
   function applySupplierFilter() {
+    supplierPage = 1;
+    updateSupplierFilterView();
+  }
+
+  function updateSupplierFilterView() {
     const q  = ($('#supplier-search')?.value || '').toLowerCase().trim();
     const st = $('#supplier-status-filter')?.value || '';
-    $$('#supplier-table tbody tr[data-search]').forEach(tr => {
-      const okQ = !q || tr.dataset.search.includes(q);
-      const okS = !st || tr.dataset.status === st;
-      tr.style.display = okQ && okS ? '' : 'none';
+    const tbody = $('#supplier-table tbody');
+    if (!tbody) return;
+    const rows = $$('#supplier-table tbody tr[data-search]');
+    const matches = rows.filter(tr => (!q || tr.dataset.search.includes(q)) && (!st || tr.dataset.status === st));
+    const pages = Math.max(1, Math.ceil(matches.length / PAGE_SIZE));
+    supplierPage = Math.min(supplierPage, pages);
+    const visible = new Set(matches.slice((supplierPage - 1) * PAGE_SIZE, supplierPage * PAGE_SIZE));
+    rows.forEach(tr => { tr.style.display = visible.has(tr) ? '' : 'none'; });
+
+    let empty = tbody.querySelector('[data-list-empty]');
+    if (!matches.length) {
+      if (!empty) {
+        empty = document.createElement('tr');
+        empty.dataset.listEmpty = '';
+        const cell = document.createElement('td');
+        cell.className = 'empty-row';
+        cell.colSpan = isAdmin ? 7 : 6;
+        empty.appendChild(cell);
+        tbody.appendChild(empty);
+      }
+      empty.querySelector('td').textContent = rows.length ? 'No matching suppliers found.' : 'No suppliers yet.';
+    } else {
+      empty?.remove();
+    }
+    supplierPage = drawPager('#supplier-pager', supplierPage, matches.length, 'suppliers', next => {
+      supplierPage = next;
+      updateSupplierFilterView();
     });
   }
 
@@ -262,7 +310,8 @@
     const received = list.filter(po => String(po.status || '').toLowerCase() === 'received').length;
     updatePurchasingSummary(list.length, pending, received);
     if (!list.length) {
-      tbody.innerHTML = `<tr><td class="empty-row" colspan="${isAdmin ? 7 : 6}">No purchase orders yet.</td></tr>`;
+      tbody.innerHTML = `<tr data-list-empty><td class="empty-row" colspan="${isAdmin ? 7 : 6}">No purchase orders yet.</td></tr>`;
+      poPage = drawPager('#po-pager', 1, 0, 'purchase orders', () => {});
       return;
     }
     
@@ -276,11 +325,11 @@
       if (isAdmin) {
           if (lower === 'pending') {
               actions = `
-                <td>
-                  <div class="row-actions" style="display: flex; gap: 5px; align-items: center;">
-                    <button type="button" class="btn sm secondary js-edit-po" data-id="${po.id}" style="padding: 4px 8px; font-size: 11px;">Edit</button>
-                    <button type="button" class="btn sm danger js-cancel-po" data-id="${po.id}" style="padding: 4px 8px; font-size: 11px; background: #fee2e2; color: #b91c1c; border: none;">Cancel</button>
-                    <button type="button" class="btn sm primary js-receive-po" data-id="${po.id}" style="padding: 4px 8px; font-size: 11px; background: #10b981; color: white; border: none;">Receive</button>
+                <td class="purchasing-actions-cell">
+                  <div class="row-actions purchasing-actions">
+                    <button type="button" class="purchasing-action js-edit-po" data-id="${po.id}" title="Edit purchase order" aria-label="Edit purchase order"><i data-lucide="pencil" width="18" height="18"></i></button>
+                    <button type="button" class="purchasing-action is-danger js-cancel-po" data-id="${po.id}" title="Cancel purchase order" aria-label="Cancel purchase order"><i data-lucide="circle-x" width="18" height="18"></i></button>
+                    <button type="button" class="purchasing-action is-success js-receive-po" data-id="${po.id}" title="Receive purchase order" aria-label="Receive purchase order"><i data-lucide="package-check" width="18" height="18"></i></button>
                   </div>
                 </td>`;
           } else {
@@ -306,12 +355,40 @@
   }
 
   function applyPOFilter() {
+    poPage = 1;
+    updatePOFilterView();
+  }
+
+  function updatePOFilterView() {
     const q  = ($('#po-search')?.value || '').toLowerCase().trim();
     const st = $('#po-status-filter')?.value || '';
-    $$('#po-table tbody tr[data-search]').forEach(tr => {
-      const okQ = !q || tr.dataset.search.includes(q);
-      const okS = !st || tr.dataset.status === st;
-      tr.style.display = okQ && okS ? '' : 'none';
+    const tbody = $('#po-table tbody');
+    if (!tbody) return;
+    const rows = $$('#po-table tbody tr[data-search]');
+    const matches = rows.filter(tr => (!q || tr.dataset.search.includes(q)) && (!st || tr.dataset.status === st));
+    const pages = Math.max(1, Math.ceil(matches.length / PAGE_SIZE));
+    poPage = Math.min(poPage, pages);
+    const visible = new Set(matches.slice((poPage - 1) * PAGE_SIZE, poPage * PAGE_SIZE));
+    rows.forEach(tr => { tr.style.display = visible.has(tr) ? '' : 'none'; });
+
+    let empty = tbody.querySelector('[data-list-empty]');
+    if (!matches.length) {
+      if (!empty) {
+        empty = document.createElement('tr');
+        empty.dataset.listEmpty = '';
+        const cell = document.createElement('td');
+        cell.className = 'empty-row';
+        cell.colSpan = isAdmin ? 7 : 6;
+        empty.appendChild(cell);
+        tbody.appendChild(empty);
+      }
+      empty.querySelector('td').textContent = rows.length ? 'No matching purchase orders found.' : 'No purchase orders yet.';
+    } else {
+      empty?.remove();
+    }
+    poPage = drawPager('#po-pager', poPage, matches.length, 'purchase orders', next => {
+      poPage = next;
+      updatePOFilterView();
     });
   }
   $('#po-search')?.addEventListener('input', applyPOFilter);

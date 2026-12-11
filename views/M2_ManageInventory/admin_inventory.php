@@ -820,6 +820,8 @@ $columnCount = $pageRole === 'admin' ? 10 : ($pageRole === 'technician' ? 6 : 7)
 
             </div>
 
+            <nav class="standard-pager" data-inventory-pager aria-label="Inventory pages"></nav>
+
         </section>
 
     </main>
@@ -842,7 +844,7 @@ $columnCount = $pageRole === 'admin' ? 10 : ($pageRole === 'technician' ? 6 : 7)
             <input type="hidden" name="csrf" value="<?= inv_h(inv_csrf()) ?>">
             <input type="hidden" name="action" value="restock">
             <input type="hidden" name="id" value="<?= inv_h($restockPart['parts_id']) ?>">
-            <label>Quantity to add
+            <label><span class="required-label">Quantity to add <span class="required-mark" aria-hidden="true">*</span></span>
                 <input class="input" type="number" name="quantity" min="1" step="1" value="1" required autofocus>
             </label>
             <div class="form-actions">
@@ -874,15 +876,15 @@ $columnCount = $pageRole === 'admin' ? 10 : ($pageRole === 'technician' ? 6 : 7)
             <input type="hidden" name="action" value="<?= $edit ? 'update' : 'create' ?>">
             <input type="hidden" name="id" value="<?= inv_h($edit['parts_id'] ?? '') ?>">
 
-            <label>SKU
+            <label><span class="required-label">SKU <span class="required-mark" aria-hidden="true">*</span></span>
                 <input class="input" name="sku" value="<?= inv_h($oldInput['sku'] ?? ($edit['sku'] ?? '')) ?>" required>
             </label>
 
-            <label>Part name
+            <label><span class="required-label">Part name <span class="required-mark" aria-hidden="true">*</span></span>
                 <input class="input" name="name" value="<?= inv_h($oldInput['name'] ?? ($edit['parts_name'] ?? '')) ?>" required>
             </label>
 
-            <label>Category
+            <label><span class="required-label">Category <span class="required-mark" aria-hidden="true">*</span></span>
                 <select class="input" name="category" id="categorySelect" required>
                     <option value="">Select category</option>
                     <?php foreach ($formCategories as $option): ?>
@@ -892,16 +894,16 @@ $columnCount = $pageRole === 'admin' ? 10 : ($pageRole === 'technician' ? 6 : 7)
                 </select>
             </label>
 
-            <label id="otherCategoryWrap" style="<?= $knownCategory ? 'display:none' : '' ?>">Other category
+            <label id="otherCategoryWrap" style="<?= $knownCategory ? 'display:none' : '' ?>"><span class="required-label">Other category <span class="required-mark" aria-hidden="true">*</span></span>
                 <input class="input" id="otherCategoryInput" name="category_other" value="<?= !$knownCategory ? inv_h($savedCategory) : '' ?>" <?= !$knownCategory ? 'required' : '' ?> placeholder="Enter category">
             </label>
 
-            <label>Brand
+            <label><span class="required-label">Brand <span class="required-mark" aria-hidden="true">*</span></span>
                 <input class="input" name="brand" required value="<?= inv_h($oldInput['brand'] ?? ($edit['parts_brand'] ?? '')) ?>">
             </label>
 
             <div class="device-field">
-                <span class="field-label">Compatible devices</span>
+                <span class="field-label required-label">Compatible devices <span class="required-mark" aria-hidden="true">*</span></span>
                 <div id="deviceFields">
                     <?php foreach ($deviceValues as $deviceValue): ?>
                     <div class="device-row">
@@ -919,15 +921,15 @@ $columnCount = $pageRole === 'admin' ? 10 : ($pageRole === 'technician' ? 6 : 7)
                 </datalist>
             </div>
 
-            <label>Price (RM)
+            <label><span class="required-label">Price (RM) <span class="required-mark" aria-hidden="true">*</span></span>
                 <input class="input" type="number" step=".01" min="0" name="price" required value="<?= inv_h($oldInput['price'] ?? ($edit['parts_price'] ?? '0.00')) ?>">
             </label>
 
-            <label>Quantity
+            <label><span class="required-label">Quantity <span class="required-mark" aria-hidden="true">*</span></span>
                 <input class="input" type="number" min="0" name="quantity" required value="<?= inv_h($oldInput['quantity'] ?? ($edit['quantity'] ?? 0)) ?>">
             </label>
 
-            <label>Minimum stock
+            <label><span class="required-label">Minimum stock <span class="required-mark" aria-hidden="true">*</span></span>
                 <input class="input" type="number" min="0" name="minimum_stock" required value="<?= inv_h($oldInput['minimum_stock'] ?? ($edit['minimum_stock'] ?? 5)) ?>">
             </label>
 

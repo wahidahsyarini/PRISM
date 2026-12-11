@@ -389,7 +389,7 @@ function safe($value) {
 <div id="toast-root" aria-live="polite"></div>
 
 <!-- User Management JavaScript -->
-<script src="/PRISM/PRISM/js/users.js?v=<?= filemtime(__DIR__ . '/../../js/users.js') ?>"></script>
+<script src="/prism_prototype/PRISM_PROTOTYPE/js/users.js?v=<?= filemtime(__DIR__ . '/../../js/users.js') ?>"></script>
 
 <!-- Profile popup -->
 <script src="/prism_prototype/PRISM_PROTOTYPE/js/profile.js?v=<?= filemtime(__DIR__ . '/../../js/profile.js') ?>"></script>

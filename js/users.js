@@ -126,9 +126,9 @@ function drawPager() {
 
   pager.innerHTML = `
     <span class="pager-info">Showing ${first}-${last} of ${totalUsers} users</span>
-    <div class="flex items-center gap-2">
+    <div class="pager-controls">
       <button class="btn secondary" type="button" id="page-prev" ${currentPage <= 1 ? "disabled" : ""}>Previous</button>
-      <span>Page ${currentPage} of ${totalPages}</span>
+      <span class="pager-page">Page ${currentPage} of ${totalPages}</span>
       <button class="btn secondary" type="button" id="page-next" ${currentPage >= totalPages ? "disabled" : ""}>Next</button>
     </div>
   `;
@@ -236,18 +236,18 @@ function openUserForm(id = null) {
         <div class="user-modal-body">
 
           <p class="text-xs text-slate-500 mb-3">
-            Fields marked <span class="text-red-600 font-bold">*</span> are required.
+            Fields marked <span class="required-mark" aria-hidden="true">*</span> are required.
           </p>
 
           <div class="form-group">
-            <label class="label" for="u-name">Name <span class="text-red-600">*</span></label>
+            <label class="label" for="u-name">Name <span class="required-mark" aria-hidden="true">*</span></label>
             <input class="field" id="u-name" required
                    maxlength="100" value="${esc(user?.name)}">
           </div>
 
           <div class="form-group">
             <label class="label" for="u-password">
-              ${editing ? "New Password (optional)" : 'Password <span class="text-red-600">*</span>'}
+              ${editing ? "New Password (optional)" : 'Password <span class="required-mark" aria-hidden="true">*</span>'}
             </label>
             <input class="field" id="u-password"
                    type="password" minlength="8"
@@ -259,14 +259,14 @@ function openUserForm(id = null) {
           </div>
 
           <div class="form-group">
-            <label class="label" for="u-username">Username <span class="text-red-600">*</span></label>
+            <label class="label" for="u-username">Username <span class="required-mark" aria-hidden="true">*</span></label>
             <input class="field" id="u-username" required
                    maxlength="120" placeholder="name@prism"
                    value="${esc(user?.username)}">
           </div>
 
           <div class="form-group">
-            <label class="label" for="u-email">Email <span class="text-red-600">*</span></label>
+            <label class="label" for="u-email">Email <span class="required-mark" aria-hidden="true">*</span></label>
             <input class="field" id="u-email" required
                    type="email" maxlength="150"
                    value="${esc(user?.email)}">

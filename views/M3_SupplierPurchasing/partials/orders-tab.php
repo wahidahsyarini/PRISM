@@ -40,7 +40,7 @@
                     <th>EXPECTED DELIVERY</th>
                     <th>TOTAL PRICE</th>
                     <th>STATUS</th>
-                    <?php if ($isAdmin): ?><th>ACTIONS</th><?php endif; ?>
+                    <?php if ($isAdmin): ?><th class="purchasing-actions-heading">ACTIONS</th><?php endif; ?>
                 </tr>
             </thead>
             <tbody>
@@ -48,6 +48,7 @@
             </tbody>
         </table>
     </div>
+    <nav class="standard-pager" id="po-pager" aria-label="Purchase order pages"></nav>
 </div>
 
 <?php if ($isAdmin): ?>
@@ -64,7 +65,7 @@
         <form class="grid-form" id="po-form" novalidate>
             <input type="hidden" name="id" id="po-id">
             
-            <label>Supplier
+            <label><span class="required-label">Supplier <span class="required-mark" aria-hidden="true">*</span></span>
                 <select class="input" name="supplier_id" id="po-supplier" required>
                     <option value="">— Choose supplier —</option>
                 </select>
@@ -85,7 +86,7 @@
             
             <div class="po-items" style="grid-column:1/-1;">
                 <div class="po-items-head">
-                    <h4>Required Parts</h4>
+                    <h4>Required Parts <span class="required-mark" aria-hidden="true">*</span></h4>
                     <button type="button" class="btn sm secondary" id="add-po-item">+ Add part</button>
                 </div>
                 <div id="po-items-list"></div>

@@ -324,6 +324,8 @@ $columnCount = 5;
                 </table>
             </div>
 
+            <nav class="standard-pager" data-inventory-pager aria-label="Inventory pages"></nav>
+
         </section>
 
     </main>

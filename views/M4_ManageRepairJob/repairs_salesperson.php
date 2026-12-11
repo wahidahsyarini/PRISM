@@ -58,8 +58,8 @@ function logAction(mysqli $link, int $repairId, int $userId, string $action): vo
     run($link, "INSERT INTO repair_log (repair_id, user_id, action) VALUES (?, ?, ?)", 'iis', $repairId, $userId, $action);
 }
 
-// Search (job ID, customer, phone, model, IMEI) + status/technician filter + paging. Returns [rows, page, pages, filters].
-function searchRepairs(mysqli $link, ?int $onlyTech = null, int $perPage = 10): array {
+// Search (job ID, customer, phone, model, IMEI) + filters + paging. Returns [rows, page, pages, total, filters].
+function searchRepairs(mysqli $link, ?int $onlyTech = null, int $perPage = 20): array {
     $get = fn($k) => is_string($_GET[$k] ?? null) ? trim($_GET[$k]) : '';
     $f = [
         'q'      => $get('q'),
@@ -86,7 +86,7 @@ function searchRepairs(mysqli $link, ?int $onlyTech = null, int $perPage = 10): 
     array_push($args, $perPage, ($page - 1) * $perPage);
     $rows = run($link, 'SELECT r.*, u.name AS tech_name' . $from . " ORDER BY $order LIMIT ? OFFSET ?", $types . 'ii', ...$args)
             ->get_result()->fetch_all(MYSQLI_ASSOC);
-    return [$rows, $page, $pages, $f];
+    return [$rows, $page, $pages, $total, $f];
 }
 
 // Parts used per job: [repair_id => [[name, qty], ...]]
@@ -114,11 +114,12 @@ function jobsJson(array $rows, array $parts, array $history = []): string {
 
 function pill(string $s): string { return '<span class="pill ' . h(PILL[$s] ?? '') . '">' . h(STATUS_LABEL[$s] ?? $s) . '</span>'; }
 
-function pager(int $page, int $pages): string {
-    if ($pages < 2) return '';
-    $a = fn($p, $t, $on) => $on ? '<a class="btn secondary sm" href="?' . h(http_build_query(['page' => $p] + $_GET)) . '">' . $t . '</a>' : '';
-    return '<div class="row-actions" style="justify-content:center;margin-top:14px">' . $a($page - 1, '&lsaquo; Prev', $page > 1)
-         . '<span class="muted">Page ' . $page . ' of ' . $pages . '</span>' . $a($page + 1, 'Next &rsaquo;', $page < $pages) . '</div>';
+function pager(int $page, int $pages, int $total, int $perPage = 20): string {
+    $first = $total ? (($page - 1) * $perPage + 1) : 0;
+    $last = min($page * $perPage, $total);
+    $prev = $page > 1 ? '<a class="btn secondary sm" href="?' . h(http_build_query(['page' => $page - 1] + $_GET)) . '">Previous</a>' : '<button class="btn secondary sm" type="button" disabled>Previous</button>';
+    $next = $page < $pages ? '<a class="btn secondary sm" href="?' . h(http_build_query(['page' => $page + 1] + $_GET)) . '">Next</a>' : '<button class="btn secondary sm" type="button" disabled>Next</button>';
+    return '<nav class="standard-pager" aria-label="Repair job pages"><span class="pager-info">Showing ' . $first . '–' . $last . ' of ' . $total . ' repair jobs</span><div class="pager-controls">' . $prev . '<span class="pager-page">Page ' . $page . ' of ' . $pages . '</span>' . $next . '</div></nav>';
 }
 
 /* ---------- Page: Salesperson ---------- */
@@ -160,7 +161,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-[$rows, $page, $pages, $f] = searchRepairs($link);
+[$rows, $page, $pages, $total, $f] = searchRepairs($link);
 $parts       = partsMap($link, $rows);
 $technicians = run($link, "SELECT user_id, name FROM Users WHERE role = 'technician' ORDER BY name")->get_result()->fetch_all(MYSQLI_ASSOC);
 $repairSummary = run($link, "SELECT COUNT(*) AS total, COALESCE(SUM(repair_status='pending'),0) AS pending, COALESCE(SUM(repair_status='in_progress'),0) AS in_progress FROM repairs")->get_result()->fetch_assoc();
@@ -232,7 +233,7 @@ unset($_SESSION['flash']);
             </div>
 
             <div class="table-wrap">
-                <table>
+                <table class="repair-jobs-table">
                     <thead>
                     <tr>
                         <th>Job ID</th><th>Customer Name</th><th>Phone Number</th><th>Phone Model</th><th>IMEI</th>
@@ -259,7 +260,7 @@ unset($_SESSION['flash']);
                     </tbody>
                 </table>
             </div>
-            <?= pager($page, $pages) ?>
+            <?= pager($page, $pages, $total) ?>
         </div>
     </main>
 </div>

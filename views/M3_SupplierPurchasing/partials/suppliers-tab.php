@@ -39,7 +39,7 @@
                     <th>EMAIL</th>
                     <th>ADDRESS</th>
                     <th>STATUS</th>
-                    <?php if ($isAdmin): ?><th>ACTIONS</th><?php endif; ?>
+                    <?php if ($isAdmin): ?><th class="purchasing-actions-heading">ACTIONS</th><?php endif; ?>
                 </tr>
             </thead>
             <tbody>
@@ -47,6 +47,7 @@
             </tbody>
         </table>
     </div>
+    <nav class="standard-pager" id="supplier-pager" aria-label="Supplier pages"></nav>
 </div>
 
 <?php if ($isAdmin): ?>
@@ -62,10 +63,10 @@
         </div>
         <form class="grid-form" id="supplier-form" novalidate>
             <input type="hidden" name="id" id="supplier-id">
-            <label>Company Name<input class="input" name="name" id="supplier-name" required maxlength="100"></label>
-            <label>Contact Person<input class="input" name="contact" id="supplier-contact" required maxlength="100"></label>
-            <label>Email<input class="input" type="email" name="email" id="supplier-email" required maxlength="100"></label>
-            <label>Address<input class="input" name="address" id="supplier-address" required maxlength="255"></label>
+            <label><span class="required-label">Company Name <span class="required-mark" aria-hidden="true">*</span></span><input class="input" name="name" id="supplier-name" required maxlength="100"></label>
+            <label><span class="required-label">Contact Person <span class="required-mark" aria-hidden="true">*</span></span><input class="input" name="contact" id="supplier-contact" required maxlength="100"></label>
+            <label><span class="required-label">Email <span class="required-mark" aria-hidden="true">*</span></span><input class="input" type="email" name="email" id="supplier-email" required maxlength="100"></label>
+            <label><span class="required-label">Address <span class="required-mark" aria-hidden="true">*</span></span><input class="input" name="address" id="supplier-address" required maxlength="255"></label>
             
             <!-- Status dropdown -->
             <label>Status

@@ -10,6 +10,31 @@
 .inventory-table td { font-size: 13px; color: #334155; vertical-align: middle; }
 .inventory-table td.mono { font-family: 'Space Mono', monospace; color: #475569; }
 .inventory-table .row-actions { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.purchasing-actions-heading,
+.purchasing-actions-cell { width: 150px; text-align: center !important; }
+.purchasing-actions { justify-content: center; gap: 18px; }
+.purchasing-action {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #475569;
+  cursor: pointer;
+  transition: color .15s ease, transform .15s ease;
+}
+.purchasing-action:hover { color: #0f172a; transform: translateY(-1px); }
+.purchasing-action.is-danger { color: #f87171; }
+.purchasing-action.is-danger:hover { color: #dc2626; }
+.purchasing-action.is-success { color: #148064; }
+.purchasing-action.is-success:hover { color: #08734f; }
+.purchasing-action:disabled { opacity: .38; cursor: not-allowed; transform: none; }
+.purchasing-action:focus-visible { outline: 2px solid #94a3b8; outline-offset: 3px; border-radius: 4px; }
+.purchasing-action svg { display: block; width: 18px; height: 18px; stroke: currentColor; stroke-width: 1.8; }
 
 /* Filters Layout */
 .filters { display:flex; gap:10px; flex-wrap:wrap; padding:14px 18px; border-bottom:1px solid #edf0f4; align-items: center; }

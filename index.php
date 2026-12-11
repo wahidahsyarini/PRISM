@@ -18,6 +18,7 @@
 
   <!-- PRISM CSS -->
   <link rel="stylesheet" href="css/style.css?v=prism-login-creative-2">
+  <link rel="stylesheet" href="css/workspace-polish.css?v=forms-standard-1">
 
   <!-- Lucide Icons -->
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js"></script>
@@ -80,7 +81,7 @@
             class="label"
             for="demo-username"
           >
-            Username
+            Username <span class="required-mark" aria-hidden="true">*</span>
           </label>
 
           <input
@@ -98,7 +99,7 @@
         <!-- ROLE DROPDOWN -->
         <div class="mt-4 text-left">
 
-          <label class="label" for="login-role">Select Role</label>
+          <label class="label" for="login-role">Select Role <span class="required-mark" aria-hidden="true">*</span></label>
 
 <select id="login-role" name="role" class="field" required>
   <option value="" disabled selected>Select your role</option>
@@ -118,7 +119,7 @@
             class="label"
             for="password"
           >
-            Password
+            Password <span class="required-mark" aria-hidden="true">*</span>
           </label>
 
           <input
