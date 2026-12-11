@@ -97,11 +97,11 @@
     });
   }
 
-    function renderSupplierOptions() {
+      function renderSupplierOptions() {
     const sel = $('#po-supplier');
     if (!sel) return;
     
-    // Filter ONLY active suppliers
+    // Ensure we check lowercase 'active' to match your database
     const active = suppliers.filter(s => String(s.status).toLowerCase() === 'active');
     const current = sel.value;
     
