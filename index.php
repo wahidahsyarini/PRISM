@@ -17,7 +17,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 
   <!-- PRISM CSS -->
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=prism-login-creative-2">
 
   <!-- Lucide Icons -->
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js"></script>
@@ -27,6 +27,22 @@
 
   <!-- LOGIN PAGE -->
   <section id="login-view" class="login">
+
+    <aside class="login-story" aria-label="PRISM workspace introduction">
+      <div class="story-copy">
+        <span class="story-kicker"><i></i> PHONE REPAIR, IN FOCUS</span>
+        <h2>Make every<br>repair <em>count.</em></h2>
+        <p>Parts, people, and repairs. One clear view of the work that keeps your shop moving.</p>
+      </div>
+      <div class="story-visual" aria-hidden="true">
+        <div class="visual-ring ring-a"></div><div class="visual-ring ring-b"></div>
+        <div class="visual-phone"><span class="phone-speaker"></span><span class="phone-glint">✦</span><span class="phone-home"></span></div>
+        <div class="visual-chip chip-stock"><span class="chip-icon">▦</span><span><b>PARTS READY</b><small>Inventory in sync</small></span><i></i></div>
+        <div class="visual-chip chip-repair"><span class="chip-icon">⌁</span><span><b>REPAIR FLOW</b><small>Work moving forward</small></span><i></i></div>
+        <span class="visual-star star-a">✳</span><span class="visual-star star-b">✦</span>
+      </div>
+      <div class="story-footer"><span>BUILT FOR THE PEOPLE WHO FIX IT</span><span>01 <i></i> 03</span></div>
+    </aside>
 
     <main
       class="login-card text-center"
