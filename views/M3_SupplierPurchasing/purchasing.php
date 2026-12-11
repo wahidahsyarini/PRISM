@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../../config.php';
 
-if (empty($_SESSION['user_id'])) { header('Location: /SQA_Prism/index.php'); exit; }
+if (empty($_SESSION['user_id'])) { header('Location: /prism_prototype/PRISM_PROTOTYPE/index.php'); exit; }
 
 $role    = strtolower((string)($_SESSION['role'] ?? ''));
 $isAdmin = $role === 'shop admin';
@@ -34,30 +34,30 @@ $jsVer  = @filemtime(__DIR__ . '/../../js/purchasing.js') ?: time();
     <title>PRISM - Purchasing</title>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-    <link rel="stylesheet" href="/SQA_Prism/css/style.css?v=<?= $cssVer ?>">
-    <link rel="stylesheet" href="/SQA_Prism/css/purchasing.css?v=<?= $poVer ?>">
+    <link rel="stylesheet" href="/prism_prototype/PRISM_PROTOTYPE/css/style.css?v=<?= $cssVer ?>">
+    <link rel="stylesheet" href="/prism_prototype/PRISM_PROTOTYPE/css/purchasing.css?v=<?= $poVer ?>">
     <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js"></script>
 </head>
 <body class="role-<?= $isAdmin ? 'admin' : 'technician' ?>">
 <div class="shell">
     <aside class="side" aria-label="Primary navigation">
-        <div class="brand text-lg mb-9"><span class="mark">P</span><span class="txt">PRISM</span></div>
+        <div class="brand text-lg mb-9"><img class="prism-logo" width="32" height="32" style="width:32px;height:32px;max-width:32px;max-height:32px;object-fit:contain;background:#fff;border-radius:8px;padding:2px;box-sizing:border-box;flex:none;" src="/prism_prototype/PRISM_PROTOTYPE/assets/prism-logo.png" alt=""><img class="prism-wordmark" width="136" height="42" style="width:136px;height:42px;max-width:136px;max-height:42px;object-fit:contain;display:block;flex:none;" src="/prism_prototype/PRISM_PROTOTYPE/assets/prism-wordmark-light.png" alt="PRISM Phone Repair Inventory Management"></div>
         <div class="session mb-5 px-2">
             <span class="text-[10px] font-bold tracking-widest text-slate-500">WORKSPACE</span>
             <div class="mt-1 text-sm text-white font-semibold"><?= htmlspecialchars($_SESSION['role'], ENT_QUOTES) ?></div>
         </div>
         <nav id="nav-list" class="flex-1 flex flex-col gap-1">
-    <a class="nav" href="/SQA_Prism/dashboard.php"><i data-lucide="layout-dashboard" width="18"></i><span class="txt">Dashboard</span></a>
+    <a class="nav" href="/prism_prototype/PRISM_PROTOTYPE/dashboard.php"><i data-lucide="layout-dashboard" width="18"></i><span class="txt">Dashboard</span></a>
     
     <?php if ($isAdmin): ?>
-        <a class="nav" href="/SQA_Prism/views/M1_UserRoleManagement/users.php"><i data-lucide="users" width="18"></i><span class="txt">Users</span></a>
+        <a class="nav" href="/prism_prototype/PRISM_PROTOTYPE/views/M1_UserRoleManagement/users.php"><i data-lucide="users" width="18"></i><span class="txt">Users</span></a>
     <?php endif; ?>
 
-    <a class="nav" href="/SQA_Prism/views/M2_ManageInventory/<?= $isAdmin ? 'admin_inventory.php' : 'technician_inventory.php' ?>"><i data-lucide="package" width="18"></i><span class="txt">Inventory</span></a>
+    <a class="nav" href="/prism_prototype/PRISM_PROTOTYPE/views/M2_ManageInventory/<?= $isAdmin ? 'admin_inventory.php' : 'technician_inventory.php' ?>"><i data-lucide="package" width="18"></i><span class="txt">Inventory</span></a>
     
-    <a class="nav active" href="/SQA_Prism/views/M3_SupplierPurchasing/purchasing.php?tab=<?= $tab ?>"><i data-lucide="truck" width="18"></i><span class="txt">Purchasing</span></a>
+    <a class="nav active" href="/prism_prototype/PRISM_PROTOTYPE/views/M3_SupplierPurchasing/purchasing.php?tab=<?= $tab ?>"><i data-lucide="truck" width="18"></i><span class="txt">Purchasing</span></a>
     
-    <a class="nav" href="/SQA_Prism/views/M4_ManageRepairJob/<?= $isAdmin ? 'repairs_admin.php' : 'repairs_technician.php' ?>"><i data-lucide="wrench" width="18"></i><span class="txt">Repairs</span></a>
+    <a class="nav" href="/prism_prototype/PRISM_PROTOTYPE/views/M4_ManageRepairJob/<?= $isAdmin ? 'repairs_admin.php' : 'repairs_technician.php' ?>"><i data-lucide="wrench" width="18"></i><span class="txt">Repairs</span></a>
 </nav>
         <button id="signout-side" class="nav" type="button"><i data-lucide="log-out" width="18"></i><span class="txt">Sign out</span></button>
     </aside>
@@ -93,7 +93,7 @@ $jsVer  = @filemtime(__DIR__ . '/../../js/purchasing.js') ?: time();
 
 <div id="toast-root" aria-live="polite"></div>
 <script>window.PRISM_ROLE = <?= json_encode($isAdmin ? 'admin' : 'technician') ?>;</script>
-<script src="/SQA_Prism/js/purchasing.js?v=<?= $jsVer ?>"></script>
+<script src="/prism_prototype/PRISM_PROTOTYPE/js/purchasing.js?v=<?= $jsVer ?>"></script>
 <script>if (window.lucide) lucide.createIcons();</script>
 </body>
 </html>

@@ -130,7 +130,7 @@ function makeNavigation(role, options = {}) {
         },
         {
             name: 'Purchasing',
-            href: '/SQA_Prism/views/M3_SupplierPurchasing/purchasing.php',
+            href: '/prism_prototype/PRISM_PROTOTYPE/views/M3_SupplierPurchasing/purchasing.php',
             icon: 'truck',
             allowed: !!perms.purchasing
         },

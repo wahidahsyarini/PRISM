@@ -138,9 +138,8 @@ foreach (array_slice(preg_split('/\s+/', trim($name)), 0, 2) as $namePart) {
 $navItems = [
     ['Dashboard', 'layout-dashboard', $base . '/dashboard.php'],
     ['Inventory', 'package', $base . '/views/M2_ManageInventory/salesperson_inventory.php'],
+    ['Repairs', 'wrench', $base . '/views/M4_ManageRepairJob/repairs_salesperson.php'],
 ];
-// TODO: add Sales link once the page path is confirmed, e.g.
-// $navItems[] = ['Sales', 'shopping-cart', $base.'/views/.../sales_salesperson.php'];
 
 $columnCount = 6;
 ?>
@@ -185,8 +184,8 @@ $columnCount = 6;
     <aside class="side">
 
         <div class="brand text-lg mb-9">
-            <span class="mark">P</span>
-            <span>PRISM</span>
+            <img class="prism-logo" width="32" height="32" style="width:32px;height:32px;max-width:32px;max-height:32px;object-fit:contain;background:#fff;border-radius:8px;padding:2px;box-sizing:border-box;flex:none;" src="/prism_prototype/PRISM_PROTOTYPE/assets/prism-logo.png" alt="">
+            <img class="prism-wordmark" width="136" height="42" style="width:136px;height:42px;max-width:136px;max-height:42px;object-fit:contain;display:block;flex:none;" src="/prism_prototype/PRISM_PROTOTYPE/assets/prism-wordmark-light.png" alt="PRISM Phone Repair Inventory Management">
         </div>
 
         <div class="session mb-5 px-2">

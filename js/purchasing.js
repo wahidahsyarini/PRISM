@@ -11,9 +11,9 @@
   const fmtRM   = (n) => 'RM ' + Number(n || 0).toFixed(2);
   const fmtDate = (d) => d ? new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' }) : '—';
 
-  const API_SUPPLIERS = '/SQA_Prism/api/suppliers.php';
-  const API_POS       = '/SQA_Prism/api/purchase-orders.php';
-  const API_PARTS     = '/SQA_Prism/api/parts-list.php';
+  const API_SUPPLIERS = '/prism_prototype/PRISM_PROTOTYPE/api/suppliers.php';
+  const API_POS       = '/prism_prototype/PRISM_PROTOTYPE/api/purchase-orders.php';
+  const API_PARTS     = '/prism_prototype/PRISM_PROTOTYPE/api/parts-list.php';
 
   const toast = (msg, type = 'ok') => {
     const root = $('#toast-root') || document.body;
@@ -510,8 +510,8 @@
   });
 
   $('#signout-side')?.addEventListener('click', async () => {
-    try { await fetch('/SQA_Prism/api/logout.php', { method: 'POST' }); } catch (_) {}
-    window.location.href = '/SQA_Prism/index.php';
+    try { await fetch('/prism_prototype/PRISM_PROTOTYPE/api/logout.php', { method: 'POST' }); } catch (_) {}
+    window.location.href = '/prism_prototype/PRISM_PROTOTYPE/index.php';
   });
 
   // Initial Load

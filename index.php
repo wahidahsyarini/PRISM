@@ -35,14 +35,12 @@
 
       <!-- PRISM LOGO -->
       <div class="brand text-slate-900 text-xl mb-8">
-        <span class="mark">P</span>
-        <span style="color:#172033;font-weight:700">PRISM</span>
+        <img class="prism-logo" width="52" height="52" style="width:52px;height:52px;max-width:52px;max-height:52px;object-fit:contain;background:#fff;border-radius:8px;padding:2px;box-sizing:border-box;flex:none;" src="/prism_prototype/PRISM_PROTOTYPE/assets/prism-logo.png" alt="">
+        <img class="prism-wordmark" width="136" height="42" style="width:136px;height:42px;max-width:136px;max-height:42px;object-fit:contain;display:block;flex:none;" src="/prism_prototype/PRISM_PROTOTYPE/assets/prism-wordmark-dark.png" alt="PRISM Phone Repair Inventory Management">
       </div>
 
       <!-- HEADER -->
-      <p class="eyebrow mb-2">
-        PHONE REPAIR INVENTORY MANAGEMENT
-      </p>
+      
 
       <h1
         id="login-title"

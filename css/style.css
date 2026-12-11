@@ -24,7 +24,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .eyebrow { color:var(--muted); font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.12em; margin:0; }
 
 /* Shared brand */
-.brand { display:flex; align-items:center; gap:0; font-family:'Space Mono',monospace; letter-spacing:.08em; color:#fff; font-weight:700; }
+.brand { display:flex; align-items:center; gap:8px; font-family:'Space Mono',monospace; letter-spacing:.08em; color:#fff; font-weight:700; }
 .mark,.brand .mark { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:8px; background:var(--cyan); color:#07121d; margin-right:8px; flex-shrink:0; font-family:'Space Mono',monospace; }
 
 /* Login: supports prototype .login and group .login-body */
@@ -94,3 +94,6 @@ select.field,select.input { cursor:pointer; }
 .input.sm { width:70px; padding:6px 8px; border-radius:8px; }
 .toolbar { margin-bottom:12px; max-width:380px; }
 .grid-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; }
+.brand .prism-logo { display:block; width:34px; height:34px; padding:2px; box-sizing:border-box; flex-shrink:0; object-fit:contain; border-radius:8px; background:#fff; }
+
+.brand .prism-wordmark{display:block;width:136px;height:42px;max-width:136px;object-fit:contain;flex:none}

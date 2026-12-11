@@ -2,6 +2,7 @@
 
 $sbRole  = ucwords(strtolower(str_replace('_', ' ', trim($_SESSION['role'] ?? ''))));
 $sbAdmin = $sbRole === 'Shop Admin';
+$sbCanPurchase = $sbAdmin || $sbRole === 'Technician';
 
 if ($sbRole === 'Technician') {
     $sbInventory = 'technician_inventory.php';
@@ -16,7 +17,7 @@ if ($sbRole === 'Technician') {
 ?>
 <aside class="side" aria-label="Primary navigation">
     <div class="brand" style="font-size:18px;margin-bottom:36px">
-        <span class="mark">P</span><span class="txt">PRISM</span>
+        <img class="prism-logo" width="32" height="32" style="width:32px;height:32px;max-width:32px;max-height:32px;object-fit:contain;background:#fff;border-radius:8px;padding:2px;box-sizing:border-box;flex:none;" src="/prism_prototype/PRISM_PROTOTYPE/assets/prism-logo.png" alt=""><img class="prism-wordmark" width="136" height="42" style="width:136px;height:42px;max-width:136px;max-height:42px;object-fit:contain;display:block;flex:none;" src="/prism_prototype/PRISM_PROTOTYPE/assets/prism-wordmark-light.png" alt="PRISM Phone Repair Inventory Management">
     </div>
 
     <div class="session" style="margin-bottom:20px;padding:0 8px">
@@ -36,7 +37,11 @@ if ($sbRole === 'Technician') {
         <a class="nav" href="../M2_ManageInventory/<?= $sbInventory ?>">
             <i data-lucide="package" width="18"></i><span class="txt">Inventory</span>
         </a>
-        <a class="nav active" href="<?= $sbRepairs ?>">
+        <?php if ($sbCanPurchase): ?>
+            <a class="nav" href="../M3_SupplierPurchasing/purchasing.php">
+                <i data-lucide="truck" width="18"></i><span class="txt">Purchasing</span>
+            </a>
+        <?php endif; ?>        <a class="nav active" href="<?= $sbRepairs ?>">
             <i data-lucide="wrench" width="18"></i><span class="txt">Repairs</span>
         </a>
     </nav>

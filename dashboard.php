@@ -55,9 +55,9 @@ $jsVersion = filemtime(__DIR__ . '/js/dashboard.js');
         <!-- PRISM Logo -->
         <div class="brand text-lg mb-9">
 
-            <span class="mark">P</span>
+            <img class="prism-logo" width="32" height="32" style="width:32px;height:32px;max-width:32px;max-height:32px;object-fit:contain;background:#fff;border-radius:8px;padding:2px;box-sizing:border-box;flex:none;" src="/prism_prototype/PRISM_PROTOTYPE/assets/prism-logo.png" alt="">
 
-            <span class="txt">PRISM</span>
+            <img class="prism-wordmark" width="136" height="42" style="width:136px;height:42px;max-width:136px;max-height:42px;object-fit:contain;display:block;flex:none;" src="/prism_prototype/PRISM_PROTOTYPE/assets/prism-wordmark-light.png" alt="PRISM Phone Repair Inventory Management">
 
         </div>
 
