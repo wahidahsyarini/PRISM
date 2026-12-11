@@ -1,19 +1,29 @@
 <?php
 declare(strict_types=1);
-require_once dirname(__DIR__) . '/config.php';
+require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/security_helper.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
+// FIX: Write out the actual code, not { ... }
 function reply(int $status, array $data): void {
     http_response_code($status);
     echo json_encode($data);
     exit;
 }
 
-if (empty($_SESSION['user_id'])) reply(401, ['success' => false, 'message' => 'Please log in.']);
-if (!in_array($_SESSION['role'] ?? '', ['Shop Admin'], true)) {
-    reply(403, ['success' => false, 'message' => 'Access denied.']);
+if (empty($_SESSION['user_id'])) {
+    reply(401, ['success' => false, 'message' => 'Please log in.']);
+}
+
+$role = strtolower((string)($_SESSION['role'] ?? ''));
+$isAdmin = $role === 'shop admin';
+
+// Suppliers are only for Admins. Technicians get blocked and logged.
+if (!$isAdmin) {
+    log_unauthorized_access($link, 'Attempted to access Supplier API');
+    reply(403, ['success' => false, 'message' => 'Access denied. Unauthorized attempt logged.']);
 }
 
 if (empty($_SESSION['purchasing_csrf'])) {
@@ -48,18 +58,22 @@ if ($method === 'GET') {
     }
 }
 
-if ($method !== 'POST') reply(405, ['success' => false, 'message' => 'Method not allowed.']);
+if ($method !== 'POST') {
+    reply(405, ['success' => false, 'message' => 'Method not allowed.']);
+}
+
 if (!hash_equals($_SESSION['purchasing_csrf'], $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '')) {
     reply(403, ['success' => false, 'message' => 'Invalid security token. Refresh the page.']);
 }
 
 $input = json_decode(file_get_contents('php://input'), true);
-if (!is_array($input)) reply(400, ['success' => false, 'message' => 'Invalid request.']);
+if (!is_array($input)) {
+    reply(400, ['success' => false, 'message' => 'Invalid request.']);
+}
 
 $action = $input['action'] ?? '';
 $id     = (int)($input['id'] ?? 0);
 
-// Validator
 function validateSupplier(array $in): array {
     $errors  = [];
     $name    = trim((string)($in['name'] ?? ''));
@@ -94,6 +108,7 @@ if ($action === 'create') {
         mysqli_stmt_close($stmt);
         reply(200, ['success' => true, 'message' => 'Supplier created.']);
     } catch (Throwable $e) {
+        error_log('suppliers create: ' . $e->getMessage());
         reply(409, ['success' => false, 'message' => 'Unable to create supplier.']);
     }
 }
@@ -114,12 +129,14 @@ if ($action === 'update') {
         mysqli_stmt_close($stmt);
         reply(200, ['success' => true, 'message' => 'Supplier updated.']);
     } catch (Throwable $e) {
+        error_log('suppliers update: ' . $e->getMessage());
         reply(409, ['success' => false, 'message' => 'Unable to update supplier.']);
     }
 }
 
 if ($action === 'delete') {
     if ($id <= 0) reply(400, ['success' => false, 'message' => 'Invalid supplier ID.']);
+
     $stmt = mysqli_prepare($link, 'SELECT supplier_status FROM supplier WHERE supplier_id = ? LIMIT 1');
     mysqli_stmt_bind_param($stmt, 'i', $id);
     mysqli_stmt_execute($stmt);
@@ -129,19 +146,26 @@ if ($action === 'delete') {
     if (strtolower((string)$row['supplier_status']) !== 'inactive') {
         reply(403, ['success' => false, 'message' => 'Only inactive suppliers can be deleted.']);
     }
+
     $stmt = mysqli_prepare($link, 'SELECT COUNT(*) AS c FROM purchase_orders WHERE supplier_id = ?');
     mysqli_stmt_bind_param($stmt, 'i', $id);
     mysqli_stmt_execute($stmt);
     $count = (int)mysqli_fetch_assoc(mysqli_stmt_get_result($stmt))['c'];
     mysqli_stmt_close($stmt);
     if ($count > 0) {
-        reply(409, ['success' => false, 'message' => 'Supplier has purchase orders and cannot be deleted.']);
+        reply(409, ['success' => false, 'message' => 'Supplier has purchase orders and cannot be deleted. Mark inactive instead.']);
     }
-    $stmt = mysqli_prepare($link, 'DELETE FROM supplier WHERE supplier_id = ?');
-    mysqli_stmt_bind_param($stmt, 'i', $id);
-    mysqli_stmt_execute($stmt);
-    mysqli_stmt_close($stmt);
-    reply(200, ['success' => true, 'message' => 'Supplier deleted.']);
+
+    try {
+        $stmt = mysqli_prepare($link, 'DELETE FROM supplier WHERE supplier_id = ?');
+        mysqli_stmt_bind_param($stmt, 'i', $id);
+        mysqli_stmt_execute($stmt);
+        mysqli_stmt_close($stmt);
+        reply(200, ['success' => true, 'message' => 'Supplier deleted.']);
+    } catch (Throwable $e) {
+        error_log('suppliers delete: ' . $e->getMessage());
+        reply(409, ['success' => false, 'message' => 'Unable to delete supplier.']);
+    }
 }
 
 reply(400, ['success' => false, 'message' => 'Unknown action.']);
