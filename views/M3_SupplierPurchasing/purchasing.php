@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../../config.php';
 
-if (empty($_SESSION['user_id'])) { header('Location: ../../index.php'); exit; }
+if (empty($_SESSION['user_id'])) { header('Location: /SQA_Prism/index.php'); exit; }
 
 $role    = strtolower((string)($_SESSION['role'] ?? ''));
 $isAdmin = $role === 'shop admin';
@@ -33,8 +33,8 @@ $jsVer  = @filemtime(__DIR__ . '/../../js/purchasing.js') ?: time();
     <title>PRISM - Purchasing</title>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-    <link rel="stylesheet" href="../../css/style.css?v=<?= $cssVer ?>">
-    <link rel="stylesheet" href="../../css/purchasing.css?v=<?= $poVer ?>">
+    <link rel="stylesheet" href="/SQA_Prism/css/style.css?v=<?= $cssVer ?>">
+    <link rel="stylesheet" href="/SQA_Prism/css/purchasing.css?v=<?= $poVer ?>">
     <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js"></script>
 </head>
 <body class="role-<?= $isAdmin ? 'admin' : 'technician' ?>">
@@ -46,8 +46,8 @@ $jsVer  = @filemtime(__DIR__ . '/../../js/purchasing.js') ?: time();
             <div class="mt-1 text-sm text-white font-semibold"><?= htmlspecialchars($_SESSION['role'], ENT_QUOTES) ?></div>
         </div>
         <nav id="nav-list" class="flex-1 flex flex-col gap-1">
-            <a class="nav" href="../../dashboard.php"><i data-lucide="layout-dashboard" width="18"></i><span class="txt">Dashboard</span></a>
-            <a class="nav active" href="purchasing.php?tab=<?= $tab ?>"><i data-lucide="truck" width="18"></i><span class="txt">Purchasing</span></a>
+            <a class="nav" href="/SQA_Prism/dashboard.php"><i data-lucide="layout-dashboard" width="18"></i><span class="txt">Dashboard</span></a>
+            <a class="nav active" href="/SQA_Prism/views/M3_SupplierPurchasing/purchasing.php?tab=<?= $tab ?>"><i data-lucide="truck" width="18"></i><span class="txt">Purchasing</span></a>
         </nav>
         <button id="signout-side" class="nav" type="button"><i data-lucide="log-out" width="18"></i><span class="txt">Sign out</span></button>
     </aside>
@@ -67,8 +67,8 @@ $jsVer  = @filemtime(__DIR__ . '/../../js/purchasing.js') ?: time();
         <div id="page-flash"></div>
 
         <div class="tabs">
-            <a class="tab <?= $tab === 'suppliers' ? 'active' : '' ?>" href="purchasing.php?tab=suppliers">Suppliers</a>
-            <a class="tab <?= $tab === 'orders'    ? 'active' : '' ?>" href="purchasing.php?tab=orders">Purchase Orders</a>
+            <a class="tab <?= $tab === 'suppliers' ? 'active' : '' ?>" href="?tab=suppliers">Suppliers</a>
+            <a class="tab <?= $tab === 'orders'    ? 'active' : '' ?>" href="?tab=orders">Purchase Orders</a>
         </div>
 
         <?php if ($tab === 'suppliers'): ?>
@@ -81,7 +81,7 @@ $jsVer  = @filemtime(__DIR__ . '/../../js/purchasing.js') ?: time();
 
 <div id="toast-root" aria-live="polite"></div>
 <script>window.PRISM_ROLE = <?= json_encode($isAdmin ? 'admin' : 'technician') ?>;</script>
-<script src="../../js/purchasing.js?v=<?= $jsVer ?>"></script>
+<script src="/SQA_Prism/js/purchasing.js?v=<?= $jsVer ?>"></script>
 <script>if (window.lucide) lucide.createIcons();</script>
 </body>
 </html>
