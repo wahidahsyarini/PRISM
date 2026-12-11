@@ -87,4 +87,18 @@
         </div>
     </div>
 </div>
+
+<!-- VIEW SUPPLIER DETAILS MODAL -->
+<div class="inv-modal-backdrop" id="view-supplier-modal" hidden>
+    <div class="inv-modal" style="width: min(500px, 100%);">
+        <div class="section-head">
+            <h2>Supplier Details</h2>
+            <button type="button" class="close-link js-close-view-supplier">&times;</button>
+        </div>
+        <div class="modal-body" id="view-supplier-content" style="padding: 20px;">
+            <!-- Content injected by JS -->
+        </div>
+    </div>
+</div>
+
 <?php endif; ?>
