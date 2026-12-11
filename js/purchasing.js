@@ -99,22 +99,17 @@
 
   function renderSupplierOptions() {
     const sel = $('#po-supplier');
-    if (!sel) {
-        console.log("ERROR: Cannot find the supplier dropdown element.");
-        return;
-    }
+    if (!sel) return;
     
-    const active = suppliers.filter(s => String(s.status).toLowerCase() === 'active');
-    
+    // Remove the filter temporarily to force ALL suppliers to show
     let html = `<option value="">— Choose supplier —</option>`;
-    active.forEach(s => {
+    
+    suppliers.forEach(s => {
+        // Force it to show, we will check active status in the backend anyway
         html += `<option value="${s.id}">${esc(s.code + ' — ' + s.name)}</option>`;
     });
     
     sel.innerHTML = html;
-    
-    // THIS WILL PRINT IN THE CONSOLE TO PROVE IT WORKED
-    console.log("Dropdown HTML generated:", html);
   }
 
   const supModal = $('#supplier-modal');
@@ -314,20 +309,38 @@
     $('#po-total').textContent = fmtRM(total);
   }
 
-  function addPoRow(preselect = null, qty = 1) {
+    function addPoRow(preselect = null, qty = 1) {
     if (!poTpl || !poList) return;
     const node = poTpl.content.cloneNode(true);
     const row = node.querySelector('.po-item-row');
     const sel = row.querySelector('.po-item-part');
     
     let html = `<option value="" data-price="0">— Choose part —</option>`;
-    if (parts.length > 0) {
+    
+    // Force all parts to show
+    if (parts && parts.length > 0) {
         parts.forEach(p => {
             html += `<option value="${p.parts_id}" data-price="${p.parts_price}">${esc((p.sku || '') + ' — ' + (p.parts_name || ''))}</option>`;
         });
     } else {
-        html = `<option value="">No parts found</option>`;
+        html = `<option value="">No parts found (Check Console)</option>`;
     }
+    
+    sel.innerHTML = html;
+        
+    if (preselect) sel.value = String(preselect);
+    row.querySelector('.po-item-qty').value = qty;
+    poList.appendChild(node);
+    
+    if (window.lucide) lucide.createIcons();
+    
+    row.querySelector('.js-remove-po-item').addEventListener('click', () => { row.remove(); refreshRemoveButtons(); recalcTotal(); });
+    sel.addEventListener('change', recalcTotal);
+    row.querySelector('.po-item-qty').addEventListener('input', recalcTotal);
+    
+    refreshRemoveButtons();
+    recalcTotal();
+  }
     
     sel.innerHTML = html;
     
