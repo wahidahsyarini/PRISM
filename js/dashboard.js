@@ -128,6 +128,12 @@ function makeNavigation(role, options = {}) {
             allowed: !!perms.inventory
         },
         {
+            name: 'Purchasing',
+            href: '/SQA_Prism/views/M3_SupplierPurchasing/purchasing.php',
+            icon: 'truck',
+            allowed: !!perms.purchasing
+        },
+        {
             name: 'Repairs',
             href: `/SQA_Prism/views/M4_ManageRepairJob/${repairPage}`,
             icon: 'wrench',
