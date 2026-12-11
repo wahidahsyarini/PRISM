@@ -1,5 +1,5 @@
 
-const USERS_API = "/SQA_Prism/api/users.php";
+const USERS_API = "/prism_prototype/PRISM_PROTOTYPE/api/users.php";
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -485,14 +485,14 @@ document.addEventListener("keydown", (event) => {
 // Sign out
 $("#signout-side").addEventListener("click", async () => {
   try {
-    const response = await fetch("/SQA_Prism/api/logout.php", {
+    const response = await fetch("/prism_prototype/PRISM_PROTOTYPE/api/logout.php", {
       method: "POST",
       credentials: "same-origin"
     });
 
     if (!response.ok) throw new Error("Logout failed.");
 
-    window.location.replace("/SQA_Prism/index.php");
+    window.location.replace("/prism_prototype/PRISM_PROTOTYPE/index.php");
   } catch {
     feedback("Unable to sign out.", true);
   }
