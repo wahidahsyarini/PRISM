@@ -54,6 +54,8 @@ function safe($value) {
     <link rel="stylesheet"
           href="/prism_prototype/PRISM_PROTOTYPE/css/users.css">
 
+    <link rel="stylesheet" href="/prism_prototype/PRISM_PROTOTYPE/css/navigation.css?v=<?= filemtime(__DIR__ . '/../../css/navigation.css') ?>">
+
     <!-- Lucide Icons -->
     <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js"></script>
 
@@ -183,16 +185,6 @@ function safe($value) {
 
             <!-- Header Actions -->
             <div class="flex gap-2 items-center">
-
-                <!-- Notification -->
-                <button class="btn secondary"
-                        type="button"
-                        aria-label="Notifications">
-
-                    <i data-lucide="bell"
-                       width="18"></i>
-
-                </button>
 
                 <!-- User Profile -->
                 <button id="profile-button"

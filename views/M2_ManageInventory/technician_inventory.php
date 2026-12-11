@@ -97,28 +97,9 @@ $sql = "
         parts_id, sku, parts_name, parts_brand, parts_category,
         parts_compatible_device, quantity, minimum_stock, parts_price, parts_status
     FROM parts
-    WHERE
-        (? = '' OR (
-            sku LIKE ?
-            OR parts_name LIKE ?
-            OR parts_brand LIKE ?
-            OR parts_category LIKE ?
-            OR parts_compatible_device LIKE ?
-        ))
-        AND (? = '' OR parts_category = ?)
-        AND (
-            ? = ''
-            OR (? = 'in' AND quantity > minimum_stock)
-            OR (? = 'low' AND quantity > 0 AND quantity <= minimum_stock)
-            OR (? = 'out' AND quantity = 0)
-        )
     ORDER BY parts_name
 ";
-$like = '%' . $search . '%';
-$statement = $link->prepare($sql);
-$statement->bind_param('ssssssssssss', $search, $like, $like, $like, $like, $like, $categoryFilter, $categoryFilter, $stockFilter, $stockFilter, $stockFilter, $stockFilter);
-$statement->execute();
-$parts = $statement->get_result();
+$parts = $link->query($sql);
 $stats = $link->query('SELECT COUNT(*) total,COALESCE(SUM(quantity>0 AND quantity<=minimum_stock),0) low,COALESCE(SUM(quantity=0),0) out_count FROM parts')->fetch_assoc();
 
 $flash = $_SESSION['inv_flash'] ?? null;
@@ -159,6 +140,8 @@ $columnCount = 5;
     <link rel="stylesheet" href="<?= $base ?>/css/inventory.css?v=<?= filemtime(__DIR__ . '/../../css/inventory.css') ?>">
     <!-- Users stylesheet loads LAST so layout, fonts and table match the Users page -->
     <link rel="stylesheet" href="<?= $base ?>/css/users.css">
+
+    <link rel="stylesheet" href="<?= $base ?>/css/navigation.css?v=<?= filemtime(__DIR__ . '/../../css/navigation.css') ?>">
 
     <style>
         .shell > .main {
@@ -223,10 +206,6 @@ $columnCount = 5;
             </div>
 
             <div class="flex gap-2 items-center">
-                <button class="btn secondary" type="button" aria-label="Notifications">
-                    <i data-lucide="bell" width="18"></i>
-                </button>
-
                 <button id="profile-button" class="btn secondary profile-chip" type="button">
                     <span id="avatar" class="user-avatar"><?= inv_h($initials) ?></span>
                     <span id="profile-name"><?= inv_h($name) ?></span>
@@ -263,14 +242,14 @@ $columnCount = 5;
         <section class="card users-panel">
 
             <div class="users-toolbar">
-                <form class="users-filters" method="get">
+                <form class="users-filters" data-inventory-filters>
 
                     <input name="q" class="field" type="search"
                            value="<?= inv_h($search) ?>"
                            placeholder="Search part, SKU, brand or device"
                            aria-label="Search inventory">
 
-                    <select name="category" class="field" aria-label="Filter by category" onchange="this.form.submit()">
+                    <select name="category" class="field" aria-label="Filter by category">
                         <option value="">All categories</option>
                         <?php foreach ($categoryOptions as $categoryOption): ?>
                         <option value="<?= inv_h($categoryOption) ?>" <?= $categoryFilter === $categoryOption ? 'selected' : '' ?>>
@@ -279,7 +258,7 @@ $columnCount = 5;
                         <?php endforeach; ?>
                     </select>
 
-                    <select name="stock" class="field" aria-label="Filter by stock status" onchange="this.form.submit()">
+                    <select name="stock" class="field" aria-label="Filter by stock status">
                         <option value="">All stock statuses</option>
                         <option value="in" <?= $stockFilter === 'in' ? 'selected' : '' ?>>In stock</option>
                         <option value="low" <?= $stockFilter === 'low' ? 'selected' : '' ?>>Low stock</option>
@@ -287,7 +266,7 @@ $columnCount = 5;
                     </select>
 
                     <?php if ($search !== '' || $categoryFilter !== '' || $stockFilter !== ''): ?>
-                    <a class="btn secondary" href="<?= inv_h(basename(__FILE__)) ?>">Clear</a>
+                    <button class="btn secondary" type="button" data-clear-inventory-filters>Clear</button>
                     <?php endif; ?>
 
                 </form>
@@ -312,16 +291,12 @@ $columnCount = 5;
                     </thead>
 
                     <tbody>
-                    <?php if (!$parts->num_rows): ?>
+                    <?php while ($part = $parts->fetch_assoc()):
+                        [$stockLabel, $stockClass] = inv_stock_state((int)$part['quantity'], (int)$part['minimum_stock']);
+                        $searchIndex = implode(' ', [$part['sku'], $part['parts_name'], $part['parts_brand'], $part['parts_category'], $part['parts_compatible_device']]);
+                        $stockIndex = (int)$part['quantity'] === 0 ? 'out' : ((int)$part['quantity'] <= (int)$part['minimum_stock'] ? 'low' : 'in'); ?>
 
-                        <tr>
-                            <td colspan="<?= $columnCount ?>" class="text-center py-8">No matching parts found.</td>
-                        </tr>
-
-                    <?php else: while ($part = $parts->fetch_assoc()):
-                        [$stockLabel, $stockClass] = inv_stock_state((int)$part['quantity'], (int)$part['minimum_stock']); ?>
-
-                        <tr>
+                        <tr data-inventory-row data-search="<?= inv_h($searchIndex) ?>" data-category="<?= inv_h($part['parts_category']) ?>" data-stock="<?= $stockIndex ?>">
                             <td><?= inv_h($part['sku']) ?></td>
                             <td><b><?= inv_h($part['parts_name']) ?></b></td>
                             <td><?= inv_h($part['parts_compatible_device']) ?></td>
@@ -332,7 +307,10 @@ $columnCount = 5;
                             </td>
                         </tr>
 
-                    <?php endwhile; endif; ?>
+                    <?php endwhile; ?>
+                        <tr data-inventory-empty <?= $parts->num_rows ? 'hidden' : '' ?>>
+                            <td colspan="<?= $columnCount ?>" class="text-center py-8">No matching parts found.</td>
+                        </tr>
                     </tbody>
 
                 </table>
@@ -348,6 +326,7 @@ $columnCount = 5;
 <div id="toast-root" aria-live="polite"></div>
 
 <script src="<?= $base ?>/js/profile.js?v=<?= filemtime(__DIR__ . '/../../js/profile.js') ?>"></script>
+<script src="<?= $base ?>/js/inventory-filter.js?v=<?= filemtime(__DIR__ . '/../../js/inventory-filter.js') ?>" defer></script>
 
 <script>
     if (window.lucide) {

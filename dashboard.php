@@ -39,6 +39,8 @@ $jsVersion = filemtime(__DIR__ . '/js/dashboard.js');
     <link rel="stylesheet"
           href="css/style.css?v=<?= $cssVersion ?>">
 
+    <link rel="stylesheet" href="css/navigation.css?v=<?= filemtime(__DIR__ . '/css/navigation.css') ?>">
+
     <!-- Lucide Icons -->
     <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js"></script>
 
@@ -124,17 +126,6 @@ $jsVersion = filemtime(__DIR__ . '/js/dashboard.js');
 
             <!-- Header Actions -->
             <div class="flex gap-2 items-center flex-wrap">
-
-                <!-- Notifications -->
-                <button id="notification-button"
-                        class="btn secondary"
-                        type="button"
-                        aria-label="Notifications">
-
-                    <i data-lucide="bell"
-                       width="17"></i>
-
-                </button>
 
                 <!-- User Profile -->
                 <button id="profile-button"

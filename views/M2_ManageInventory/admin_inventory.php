@@ -269,28 +269,9 @@ $sql = "
         parts_id, sku, parts_name, parts_brand, parts_category,
         parts_compatible_device, quantity, minimum_stock, parts_price, parts_status
     FROM parts
-    WHERE
-        (? = '' OR (
-            sku LIKE ?
-            OR parts_name LIKE ?
-            OR parts_brand LIKE ?
-            OR parts_category LIKE ?
-            OR parts_compatible_device LIKE ?
-        ))
-        AND (? = '' OR parts_category = ?)
-        AND (
-            ? = ''
-            OR (? = 'in' AND quantity > minimum_stock)
-            OR (? = 'low' AND quantity > 0 AND quantity <= minimum_stock)
-            OR (? = 'out' AND quantity = 0)
-        )
     ORDER BY parts_name
 ";
-$like = '%'.$search.'%';
-$statement = $link->prepare($sql);
-$statement->bind_param('ssssssssssss', $search, $like, $like, $like, $like, $like, $categoryFilter, $categoryFilter, $stockFilter, $stockFilter, $stockFilter, $stockFilter);
-$statement->execute();
-$parts = $statement->get_result();
+$parts = $link->query($sql);
 $stats = $link->query('SELECT COUNT(*) total,COALESCE(SUM(quantity>0 AND quantity<=minimum_stock),0) low,COALESCE(SUM(quantity=0),0) out_count FROM parts')->fetch_assoc();
 $repairs = [];
 if ($pageRole === 'technician') {
@@ -381,6 +362,8 @@ $columnCount = $pageRole === 'admin' ? 10 : ($pageRole === 'technician' ? 6 : 7)
     <link rel="stylesheet"
           href="<?= $base ?>/css/users.css">
 
+    <link rel="stylesheet" href="<?= $base ?>/css/navigation.css?v=<?= filemtime(__DIR__ . '/../../css/navigation.css') ?>">
+
     <!-- Row actions: same plain-icon style as the Users table -->
     <style>
         /* Undo inventory.css page-width rules so the gap beside the sidebar matches Users */
@@ -440,6 +423,7 @@ $columnCount = $pageRole === 'admin' ? 10 : ($pageRole === 'technician' ? 6 : 7)
 
     <!-- Inventory JavaScript -->
     <script src="<?= $base ?>/js/inventory.js?v=<?= filemtime(__DIR__ . '/../../js/inventory.js') ?>" defer></script>
+    <script src="<?= $base ?>/js/inventory-filter.js?v=<?= filemtime(__DIR__ . '/../../js/inventory-filter.js') ?>" defer></script>
 
 </head>
 
@@ -540,16 +524,6 @@ $columnCount = $pageRole === 'admin' ? 10 : ($pageRole === 'technician' ? 6 : 7)
             <!-- Header Actions -->
             <div class="flex gap-2 items-center">
 
-                <!-- Notification -->
-                <button class="btn secondary"
-                        type="button"
-                        aria-label="Notifications">
-
-                    <i data-lucide="bell"
-                       width="18"></i>
-
-                </button>
-
                 <!-- User Profile -->
                 <button id="profile-button"
                         class="btn secondary profile-chip"
@@ -611,7 +585,7 @@ $columnCount = $pageRole === 'admin' ? 10 : ($pageRole === 'technician' ? 6 : 7)
             <div class="users-toolbar">
 
                 <!-- Search and Filters -->
-                <form class="users-filters" method="get">
+                <form class="users-filters" data-inventory-filters>
 
                     <!-- Search Part -->
                     <input
@@ -627,7 +601,7 @@ $columnCount = $pageRole === 'admin' ? 10 : ($pageRole === 'technician' ? 6 : 7)
                     <select name="category"
                             class="field"
                             aria-label="Filter by category"
-                            onchange="this.form.submit()">
+                            >
 
                         <option value="">
                             All categories
@@ -645,7 +619,7 @@ $columnCount = $pageRole === 'admin' ? 10 : ($pageRole === 'technician' ? 6 : 7)
                     <select name="stock"
                             class="field"
                             aria-label="Filter by stock status"
-                            onchange="this.form.submit()">
+                            >
 
                         <option value="">All stock statuses</option>
                         <option value="in" <?= $stockFilter === 'in' ? 'selected' : '' ?>>In stock</option>
@@ -655,7 +629,7 @@ $columnCount = $pageRole === 'admin' ? 10 : ($pageRole === 'technician' ? 6 : 7)
                     </select>
 
                     <?php if ($search !== '' || $categoryFilter !== '' || $stockFilter !== ''): ?>
-                    <a class="btn secondary" href="<?= inv_h(basename(__FILE__)) ?>">Clear</a>
+                    <button class="btn secondary" type="button" data-clear-inventory-filters>Clear</button>
                     <?php endif; ?>
 
                 </form>
@@ -722,19 +696,13 @@ $columnCount = $pageRole === 'admin' ? 10 : ($pageRole === 'technician' ? 6 : 7)
 
                     <tbody>
 
-                    <?php if (!$parts->num_rows): ?>
-
-                        <tr>
-                            <td colspan="<?= $columnCount ?>" class="text-center py-8">
-                                No matching parts found.
-                            </td>
-                        </tr>
-
-                    <?php else: while ($part = $parts->fetch_assoc()):
+                    <?php while ($part = $parts->fetch_assoc()):
                         $low = (int)$part['quantity'] <= (int)$part['minimum_stock'];
-                        [$stockLabel, $stockClass] = inv_stock_state((int)$part['quantity'], (int)$part['minimum_stock']); ?>
+                        [$stockLabel, $stockClass] = inv_stock_state((int)$part['quantity'], (int)$part['minimum_stock']);
+                        $searchIndex = implode(' ', [$part['sku'], $part['parts_name'], $part['parts_brand'], $part['parts_category'], $part['parts_compatible_device']]);
+                        $stockIndex = (int)$part['quantity'] === 0 ? 'out' : ($low ? 'low' : 'in'); ?>
 
-                        <tr>
+                        <tr data-inventory-row data-search="<?= inv_h($searchIndex) ?>" data-category="<?= inv_h($part['parts_category']) ?>" data-stock="<?= $stockIndex ?>">
 
                             <td><?= inv_h($part['sku']) ?></td>
 
@@ -838,7 +806,10 @@ $columnCount = $pageRole === 'admin' ? 10 : ($pageRole === 'technician' ? 6 : 7)
 
                         </tr>
 
-                    <?php endwhile; endif; ?>
+                    <?php endwhile; ?>
+                        <tr data-inventory-empty <?= $parts->num_rows ? 'hidden' : '' ?>>
+                            <td colspan="<?= $columnCount ?>" class="text-center py-8">No matching parts found.</td>
+                        </tr>
 
                     </tbody>
 

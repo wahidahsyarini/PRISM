@@ -1,0 +1,76 @@
+/* Shared PRISM sidebar and navigation. Load this after page-specific styles. */
+.shell { display:flex; min-height:100vh; width:100%; }
+.side {
+  position:sticky; top:0; align-self:flex-start; z-index:20;
+  display:flex; flex:0 0 252px; flex-direction:column;
+  width:252px; height:100vh; min-height:100vh; overflow-y:auto;
+  padding:25px 16px 18px; background:#101827; color:#d8e1ef;
+  border-right:1px solid #ffffff08;
+}
+.side .brand {
+  display:flex; align-items:center; gap:8px; flex:none;
+  margin:0 0 36px; padding:2px 2px; color:#fff;
+  font-family:'Space Mono',monospace; font-size:18px; letter-spacing:.09em;
+}
+.side .brand .prism-logo { width:34px; height:34px; }
+.side .brand .prism-wordmark { width:136px; height:42px; }
+.side .session { display:flex; flex-direction:column; gap:5px; margin:0 8px 21px; padding:0; }
+.side .session > span { color:#8290a5; font-size:10px; font-weight:700; letter-spacing:.14em; }
+.side .session > div { margin:0; color:#f3f6fb; font-size:14px; font-weight:650; }
+.side #nav-list {
+  display:flex; flex:1 0 auto; flex-direction:column; align-items:stretch;
+  gap:5px; width:100%; min-width:0; margin:0; padding:0;
+}
+.side .nav {
+  display:flex; flex:0 0 auto; align-items:center; gap:12px;
+  width:100%; min-height:48px; margin:0; padding:0 13px;
+  border:1px solid transparent; border-radius:12px;
+  background:transparent; color:#aab7c8; text-align:left;
+  font-family:inherit; font-size:14px; font-weight:550; line-height:1.2;
+  text-decoration:none; cursor:pointer;
+  transition:background-color .16s ease,color .16s ease,border-color .16s ease,transform .16s ease;
+}
+.side .nav svg,.side .nav i {
+  display:block; flex:0 0 19px; width:19px; height:19px;
+  color:#91a1b4; stroke-width:1.8;
+}
+.side .nav:hover { color:#fff; background:#ffffff0d; border-color:#ffffff0b; }
+.side .nav:hover svg,.side .nav:hover i { color:#d4e2ee; }
+.side .nav.active,.side .nav[aria-current="page"] {
+  color:#fff; background:#202e43; border-color:#ffffff0a;
+  box-shadow:inset 3px 0 #19b7c1,0 5px 15px #060d181c;
+}
+.side .nav.active svg,.side .nav[aria-current="page"] svg,
+.side .nav.active i,.side .nav[aria-current="page"] i { color:#72d9dc; }
+.side .nav:focus-visible { outline:3px solid #32c7ce70; outline-offset:2px; }
+.side form { margin-top:auto; }
+.side #signout-side { margin-top:auto; }
+.side > div:has(> #signout-side) { margin-top:auto; }
+.side #signout-side:hover { color:#fff; background:#a83d4a22; border-color:#d3657025; }
+.side #signout-side:hover svg,.side #signout-side:hover i { color:#f08b93; }
+
+@media (max-width:720px) {
+  .shell { display:flex; flex-direction:column; }
+  .side {
+    position:relative; top:auto; align-self:stretch; flex:0 0 auto;
+    width:100%; height:auto; min-height:0; overflow:visible;
+    flex-direction:row; flex-wrap:wrap; align-items:center; gap:8px;
+    padding:12px 14px 10px; border-right:0; border-bottom:1px solid #ffffff0d;
+  }
+  .side .brand { margin:0; padding:0; }
+  .side .session { display:none; }
+  .side #nav-list {
+    order:3; flex:0 0 100%; flex-direction:row; align-items:center;
+    gap:5px; width:100%; overflow-x:auto; padding:2px 0 3px;
+    scrollbar-width:thin; scrollbar-color:#435269 transparent;
+  }
+  .side .nav { width:auto; min-height:42px; flex:0 0 auto; gap:8px; padding:0 11px; white-space:nowrap; font-size:12px; }
+  .side .nav svg,.side .nav i { flex-basis:17px; width:17px; height:17px; }
+  .side form { order:2; margin:0 0 0 auto; }
+  .side #signout-side { order:2; width:auto; min-height:38px; margin:0 0 0 auto; padding:0 10px; }
+  .side > div:has(> #signout-side) { order:2; margin:0 0 0 auto; }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .side .nav { transition:none; }
+}

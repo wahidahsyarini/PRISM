@@ -166,18 +166,8 @@ window.makeNavigation = makeNavigation;
 function initializeDashboardHeader(name, initials) {
     const profileName = $('#profile-name');
     const avatar = $('#avatar');
-    const notificationButton = $('#notification-button');
-
     if (profileName) profileName.textContent = name || '';
     if (avatar) avatar.textContent = initials || '';
-
-    if (notificationButton && notificationButton.dataset.bound !== 'true') {
-        notificationButton.dataset.bound = 'true';
-        notificationButton.addEventListener('click', () => modal(
-            'Notifications',
-            `<p class="text-sm text-slate-500">Notifications will be connected after the relevant modules are integrated.</p>`
-        ));
-    }
 
     iconRefresh();
 }
@@ -363,20 +353,6 @@ async function bootDashboard() {
         $('#signout-side').addEventListener(
             'click',
             logout
-        );
-
-        // Notifications
-        $('#notification-button').addEventListener(
-            'click',
-            () => modal(
-                'Notifications',
-                `
-                    <p class="text-sm text-slate-500">
-                        Notifications will be connected after
-                        the relevant modules are integrated.
-                    </p>
-                `
-            )
         );
 
         // User profile: the popup is handled by js/profile.js

@@ -36,6 +36,7 @@ $jsVer  = @filemtime(__DIR__ . '/../../js/purchasing.js') ?: time();
     <script src="https://cdn.tailwindcss.com/3.4.17"></script>
     <link rel="stylesheet" href="/prism_prototype/PRISM_PROTOTYPE/css/style.css?v=<?= $cssVer ?>">
     <link rel="stylesheet" href="/prism_prototype/PRISM_PROTOTYPE/css/purchasing.css?v=<?= $poVer ?>">
+    <link rel="stylesheet" href="/prism_prototype/PRISM_PROTOTYPE/css/navigation.css?v=<?= filemtime(__DIR__ . '/../../css/navigation.css') ?>">
     <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js"></script>
 </head>
 <body class="role-<?= $isAdmin ? 'admin' : 'technician' ?>">
