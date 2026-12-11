@@ -8,7 +8,6 @@
 
   const $  = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
-  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fmtRM   = (n) => 'RM ' + Number(n || 0).toFixed(2);
   const fmtDate = (d) => d ? new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' }) : '—';
 
@@ -34,7 +33,6 @@
     if (opts.method === 'POST' && csrf) headers['X-CSRF-Token'] = csrf;
     const res = await fetch(url, { ...opts, headers, credentials: 'same-origin' });
     const data = await res.json().catch(() => ({ success: false, message: 'Invalid server response.' }));
-    if (!res.ok && !data.message) data.message = 'Request failed (' + res.status + ')';
     return data;
   }
 
@@ -45,7 +43,7 @@
     csrf = data.csrf || csrf;
     suppliers = data.suppliers || [];
     renderSuppliers();
-    renderSupplierOptions();
+    renderSupplierOptions(); // Call this to fill the PO dropdown
   }
 
   function renderSuppliers() {
@@ -55,34 +53,42 @@
       tbody.innerHTML = `<tr><td class="empty-row" colspan="${isAdmin ? 7 : 6}">No suppliers yet.</td></tr>`;
       return;
     }
-    tbody.innerHTML = suppliers.map(s => {
+    
+    let html = '';
+    suppliers.forEach(s => {
       const status = String(s.status || 'Active');
       const isInactive = status.toLowerCase() === 'inactive';
-      const actions = isAdmin ? `
+      let actions = '';
+      if (isAdmin) {
+        actions = `
         <td>
           <div class="row-actions">
             <button type="button" class="icon-btn js-edit-supplier" title="Edit"
-              data-id="${s.id}" data-name="${esc(s.name)}" data-contact="${esc(s.contact_person)}"
-              data-email="${esc(s.email)}" data-address="${esc(s.address)}" data-status="${esc(status)}">
+              data-id="${s.id}" data-name="${s.name}" data-contact="${s.contact_person || ''}"
+              data-email="${s.email || ''}" data-address="${s.address || ''}" data-status="${status}">
               <i data-lucide="pencil" width="15"></i>
             </button>
             <button type="button" class="icon-btn delete js-delete-supplier" title="Delete"
-              data-id="${s.id}" data-name="${esc(s.name)}" ${isInactive ? '' : 'disabled'}>
+              data-id="${s.id}" data-name="${s.name}" ${isInactive ? '' : 'disabled'}>
               <i data-lucide="trash-2" width="15"></i>
             </button>
           </div>
-        </td>` : '';
-      return `
-        <tr data-search="${esc((s.code + ' ' + s.name).toLowerCase())}" data-status="${esc(status)}">
-          <td class="mono"><a href="#" class="js-view-supplier" data-id="${s.id}" style="color:#16b8c6;text-decoration:underline;cursor:pointer;">${esc(s.code)}</a></td>
-          <td><b>${esc(s.name)}</b></td>
-          <td>${esc(s.contact_person || '')}</td>
-          <td>${esc(s.email || '')}</td>
-          <td>${esc(s.address || '')}</td>
-          <td><span class="pill ${isInactive ? 'dim' : 'good'}">${esc(status)}</span></td>
+        </td>`;
+      }
+      
+      html += `
+        <tr data-search="${(s.code + ' ' + s.name).toLowerCase()}" data-status="${status}">
+          <td class="mono"><a href="#" class="js-view-supplier" data-id="${s.id}" style="color:#16b8c6;text-decoration:underline;cursor:pointer;">${s.code}</a></td>
+          <td><b>${s.name}</b></td>
+          <td>${s.contact_person || ''}</td>
+          <td>${s.email || ''}</td>
+          <td>${s.address || ''}</td>
+          <td><span class="pill ${isInactive ? 'dim' : 'good'}">${status}</span></td>
           ${actions}
         </tr>`;
-    }).join('');
+    });
+    
+    tbody.innerHTML = html;
     if (window.lucide) lucide.createIcons();
     applySupplierFilter();
   }
@@ -97,22 +103,16 @@
     });
   }
 
+  // ---------- POPULATE SUPPLIER DROPDOWN ----------
   function renderSupplierOptions() {
     const sel = $('#po-supplier');
-    if (!sel) {
-        console.log("ERROR: #po-supplier not found");
-        return;
-    }
+    if (!sel) return;
     
     let html = `<option value="">— Choose supplier —</option>`;
-    
-    // We removed the esc() function here to prevent silent crashes
     suppliers.forEach(s => {
         html += `<option value="${s.id}">${s.code} — ${s.name}</option>`;
     });
-    
     sel.innerHTML = html;
-    console.log("Supplier dropdown HTML:", html);
   }
 
   const supModal = $('#supplier-modal');
@@ -211,12 +211,12 @@
       if (!sup) return;
       $('#view-supplier-content').innerHTML = `
         <div style="margin-bottom: 15px; line-height: 1.6;">
-            <p><b>Supplier ID:</b> ${esc(sup.code)}</p>
-            <p><b>Company Name:</b> ${esc(sup.name)}</p>
-            <p><b>Contact Person:</b> ${esc(sup.contact_person || '—')}</p>
-            <p><b>Email:</b> ${esc(sup.email || '—')}</p>
-            <p><b>Address:</b> ${esc(sup.address || '—')}</p>
-            <p><b>Status:</b> <span class="pill ${sup.status.toLowerCase() === 'active' ? 'good' : 'dim'}">${esc(sup.status)}</span></p>
+            <p><b>Supplier ID:</b> ${sup.code}</p>
+            <p><b>Company Name:</b> ${sup.name}</p>
+            <p><b>Contact Person:</b> ${sup.contact_person || '—'}</p>
+            <p><b>Email:</b> ${sup.email || '—'}</p>
+            <p><b>Address:</b> ${sup.address || '—'}</p>
+            <p><b>Status:</b> <span class="pill ${sup.status.toLowerCase() === 'active' ? 'good' : 'dim'}">${sup.status}</span></p>
         </div>
       `;
       viewSupModal.hidden = false;
@@ -227,12 +227,9 @@
   async function loadParts() {
     try {
       const res = await fetch(API_PARTS, { credentials: 'same-origin' });
-      if (!res.ok) throw new Error('Network error');
       const data = await res.json();
       parts = (data && data.success && Array.isArray(data.items)) ? data.items : [];
-      console.log("Parts loaded into array:", parts);
     } catch (err) {
-      console.error("Failed to load parts:", err);
       parts = [];
     }
   }
@@ -251,30 +248,42 @@
       tbody.innerHTML = `<tr><td class="empty-row" colspan="${isAdmin ? 7 : 6}">No purchase orders yet.</td></tr>`;
       return;
     }
-    tbody.innerHTML = list.map(po => {
+    
+    let html = '';
+    list.forEach(po => {
       const status = String(po.status || 'Pending');
       const lower  = status.toLowerCase();
       const pill   = lower === 'pending' ? 'warn' : lower === 'received' ? 'good' : 'out';
-      const actions = isAdmin ? (lower === 'pending' ? `
-        <td>
-          <div class="row-actions">
-            <button type="button" class="icon-btn js-edit-po" title="Edit" data-id="${po.id}"><i data-lucide="pencil" width="15"></i></button>
-            <button type="button" class="icon-btn js-cancel-po" title="Cancel" data-id="${po.id}"><i data-lucide="x" width="15"></i></button>
-            <button type="button" class="icon-btn restock js-receive-po" title="Receive" data-id="${po.id}"><i data-lucide="package-check" width="15"></i></button>
-          </div>
-        </td>` : `<td><span class="muted" style="font-size:11px;">No changes allowed</span></td>`) : '';
+      
+      let actions = '';
+      if (isAdmin) {
+          if (lower === 'pending') {
+              actions = `
+                <td>
+                  <div class="row-actions">
+                    <button type="button" class="icon-btn js-edit-po" title="Edit" data-id="${po.id}"><i data-lucide="pencil" width="15"></i></button>
+                    <button type="button" class="icon-btn js-cancel-po" title="Cancel" data-id="${po.id}"><i data-lucide="x" width="15"></i></button>
+                    <button type="button" class="icon-btn restock js-receive-po" title="Receive" data-id="${po.id}"><i data-lucide="package-check" width="15"></i></button>
+                  </div>
+                </td>`;
+          } else {
+              actions = `<td><span class="muted" style="font-size:11px;">No changes allowed</span></td>`;
+          }
+      }
 
-      return `
-        <tr data-search="${esc((po.number + ' ' + po.supplier_name).toLowerCase())}" data-status="${esc(status)}">
-          <td class="mono"><a href="#" class="js-view-po" data-id="${po.id}" style="color:#16b8c6;text-decoration:underline;cursor:pointer;">${esc(po.number)}</a></td>
-          <td><b>${esc(po.supplier_name)}</b></td>
+      html += `
+        <tr data-search="${(po.number + ' ' + po.supplier_name).toLowerCase()}" data-status="${status}">
+          <td class="mono"><a href="#" class="js-view-po" data-id="${po.id}" style="color:#16b8c6;text-decoration:underline;cursor:pointer;">${po.number}</a></td>
+          <td><b>${po.supplier_name}</b></td>
           <td>${fmtDate(po.order_date)}</td>
           <td>${fmtDate(po.expected_date)}</td>
           <td>${fmtRM(po.total)}</td>
-          <td><span class="pill ${pill}">${esc(status)}</span></td>
+          <td><span class="pill ${pill}">${status}</span></td>
           ${actions}
         </tr>`;
-    }).join('');
+    });
+    
+    tbody.innerHTML = html;
     if (window.lucide) lucide.createIcons();
     applyPOFilter();
   }
@@ -320,18 +329,13 @@
     const sel = row.querySelector('.po-item-part');
     
     let html = `<option value="" data-price="0">— Choose part —</option>`;
-    
     if (parts && parts.length > 0) {
-        // We removed the esc() function here too
         parts.forEach(p => {
             html += `<option value="${p.parts_id}" data-price="${p.parts_price}">${p.sku} — ${p.parts_name}</option>`;
         });
-    } else {
-        html = `<option value="">No parts loaded</option>`;
     }
     
     sel.innerHTML = html;
-        
     if (preselect) sel.value = String(preselect);
     row.querySelector('.po-item-qty').value = qty;
     poList.appendChild(node);
@@ -344,7 +348,6 @@
     
     refreshRemoveButtons();
     recalcTotal();
-    console.log("Parts dropdown HTML:", html);
   }
 
   function refreshRemoveButtons() {
@@ -358,7 +361,6 @@
 
   async function openPoModal(mode, id = null) {
     if (!poModal) return;
-    parts = []; 
     await loadParts(); 
     
     $('#po-form-error').textContent = '';
@@ -468,20 +470,23 @@
       if (!data.success) { toast('Unable to load PO', 'err'); return; }
       
       const po = data.purchase;
-      let itemsHtml = po.items.map(it => `
+      let itemsHtml = '';
+      po.items.forEach(it => {
+        itemsHtml += `
         <tr>
-            <td style="padding:8px; border-bottom:1px solid #eee;">${esc(it.sku)}</td>
-            <td style="padding:8px; border-bottom:1px solid #eee;">${esc(it.parts_name)}</td>
+            <td style="padding:8px; border-bottom:1px solid #eee;">${it.sku}</td>
+            <td style="padding:8px; border-bottom:1px solid #eee;">${it.parts_name}</td>
             <td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">${it.quantity}</td>
             <td style="padding:8px; border-bottom:1px solid #eee; text-align:right;">RM ${parseFloat(it.parts_price).toFixed(2)}</td>
         </tr>
-      `).join('');
+      `;
+      });
 
       $('#view-po-content').innerHTML = `
         <div style="margin-bottom: 15px;">
-            <p><b>PO Number:</b> ${esc(po.number)}</p>
-            <p><b>Supplier:</b> ${esc(po.supplier_name)}</p>
-            <p><b>Status:</b> <span class="pill ${po.status === 'Pending' ? 'warn' : po.status === 'Received' ? 'good' : 'out'}">${esc(po.status)}</span></p>
+            <p><b>PO Number:</b> ${po.number}</p>
+            <p><b>Supplier:</b> ${po.supplier_name}</p>
+            <p><b>Status:</b> <span class="pill ${po.status === 'Pending' ? 'warn' : po.status === 'Received' ? 'good' : 'out'}">${po.status}</span></p>
             <p><b>Date:</b> ${fmtDate(po.order_date)}</p>
         </div>
         <h4 style="font-weight:bold; margin-bottom:8px; border-bottom:1px solid #ddd; padding-bottom:4px;">Items</h4>
@@ -509,6 +514,14 @@
     window.location.href = '/SQA_Prism/index.php';
   });
 
-  if ($('#supplier-table')) loadSuppliers();
-  if ($('#po-table')) { loadPOs(); loadParts(); }
+  // Initial Load
+  if ($('#supplier-table')) {
+      loadSuppliers();
+  }
+  if ($('#po-table')) {
+      loadSuppliers().then(() => { // ensure suppliers load before opening modal
+          loadPOs(); 
+          loadParts(); 
+      });
+  }
 })();
