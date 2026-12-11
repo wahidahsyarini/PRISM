@@ -12,18 +12,15 @@
         <?php endif; ?>
     </div>
 
-    <!-- FIXED FILTER BAR LAYOUT -->
-    <div class="filters" style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding: 15px 20px; border-bottom: 1px solid #e2e8f0;">
-        <input type="text" class="input" id="po-search" placeholder="Search PO number or supplier" style="flex:1; min-width:200px; margin:0;">
-        
-        <select class="input" id="po-status-filter" style="width:160px; margin:0;">
+    <div class="filters">
+        <input type="text" class="input" id="po-search" placeholder="Search PO number or supplier">
+        <select class="input" id="po-status-filter">
             <option value="">All statuses</option>
             <option value="Pending">Pending</option>
             <option value="Received">Received</option>
             <option value="Cancelled">Cancelled</option>
         </select>
-        
-        <button class="btn ghost" type="button" id="po-clear" style="margin:0;">Clear</button>
+        <button class="btn ghost" type="button" id="po-clear">Clear</button>
     </div>
 
     <div class="table-wrap">
@@ -47,6 +44,7 @@
 </div>
 
 <?php if ($isAdmin): ?>
+<!-- CREATE / EDIT PO MODAL -->
 <div class="inv-modal-backdrop" id="po-modal" hidden>
     <div class="inv-modal" role="dialog" aria-modal="true" aria-labelledby="po-modal-title">
         <div class="section-head">
@@ -98,7 +96,7 @@
     </div>
 </template>
 
-<!-- View PO Details Modal -->
+<!-- VIEW PO DETAILS MODAL -->
 <div class="inv-modal-backdrop" id="view-po-modal" hidden>
     <div class="inv-modal" style="width: min(600px, 100%);">
         <div class="section-head">
@@ -110,5 +108,4 @@
         </div>
     </div>
 </div>
-
 <?php endif; ?>
