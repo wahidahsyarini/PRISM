@@ -99,16 +99,22 @@
 
   function renderSupplierOptions() {
     const sel = $('#po-supplier');
-    if (!sel) return;
+    if (!sel) {
+        console.log("ERROR: Cannot find the supplier dropdown element.");
+        return;
+    }
     
-    // Filter ONLY active suppliers
     const active = suppliers.filter(s => String(s.status).toLowerCase() === 'active');
-    const current = sel.value;
     
-    sel.innerHTML = `<option value="">— Choose supplier —</option>` +
-      active.map(s => `<option value="${s.id}">${esc(s.code + ' — ' + s.name)}</option>`).join('');
-      
-    if (current) sel.value = current;
+    let html = `<option value="">— Choose supplier —</option>`;
+    active.forEach(s => {
+        html += `<option value="${s.id}">${esc(s.code + ' — ' + s.name)}</option>`;
+    });
+    
+    sel.innerHTML = html;
+    
+    // THIS WILL PRINT IN THE CONSOLE TO PROVE IT WORKED
+    console.log("Dropdown HTML generated:", html);
   }
 
   const supModal = $('#supplier-modal');
@@ -314,18 +320,30 @@
     const row = node.querySelector('.po-item-row');
     const sel = row.querySelector('.po-item-part');
     
-    sel.innerHTML = `<option value="" data-price="0">— Choose part —</option>` +
-      (parts.length > 0
-        ? parts.map(p => `<option value="${p.parts_id}" data-price="${p.parts_price}">${esc((p.sku || '') + ' — ' + (p.parts_name || ''))}</option>`).join('')
-        : '<option value="">No parts found in database</option>');
+    let html = `<option value="" data-price="0">— Choose part —</option>`;
+    if (parts.length > 0) {
+        parts.forEach(p => {
+            html += `<option value="${p.parts_id}" data-price="${p.parts_price}">${esc((p.sku || '') + ' — ' + (p.parts_name || ''))}</option>`;
+        });
+    } else {
+        html = `<option value="">No parts found</option>`;
+    }
+    
+    sel.innerHTML = html;
+    
+    // THIS WILL PRINT IN THE CONSOLE TO PROVE IT WORKED
+    console.log("Parts Dropdown HTML generated:", html);
         
     if (preselect) sel.value = String(preselect);
     row.querySelector('.po-item-qty').value = qty;
     poList.appendChild(node);
+    
     if (window.lucide) lucide.createIcons();
+    
     row.querySelector('.js-remove-po-item').addEventListener('click', () => { row.remove(); refreshRemoveButtons(); recalcTotal(); });
     sel.addEventListener('change', recalcTotal);
     row.querySelector('.po-item-qty').addEventListener('input', recalcTotal);
+    
     refreshRemoveButtons();
     recalcTotal();
   }
