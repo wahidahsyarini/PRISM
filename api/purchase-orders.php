@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../config.php';
-require_once __DIR__ . '/security_helper.php'; // ADD THIS
+require_once __DIR__ . '/security_helper.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -10,6 +10,11 @@ function reply(int $status, array $data): void {
     http_response_code($status);
     echo json_encode($data);
     exit;
+}
+
+// ADDED BACK: The missing PO Number formatter
+function poNumber(int $id): string { 
+    return 'PO-' . str_pad((string)$id, 4, '0', STR_PAD_LEFT); 
 }
 
 if (empty($_SESSION['user_id'])) reply(401, ['success' => false, 'message' => 'Please log in.']);
@@ -22,6 +27,7 @@ if (!$isAdmin && !$isTech) {
     log_unauthorized_access($link, 'Attempted to access Purchase Order API');
     reply(403, ['success' => false, 'message' => 'Access denied. Unauthorized attempt logged.']);
 }
+
 if (empty($_SESSION['purchasing_csrf'])) {
     $_SESSION['purchasing_csrf'] = bin2hex(random_bytes(32));
 }
