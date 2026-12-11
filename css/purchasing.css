@@ -1,38 +1,91 @@
 /* Module 3: Supplier & Purchasing */
 .tabs { display:flex; gap:4px; border-bottom:1px solid var(--line); margin:0 0 18px; }
-.tab  { padding:10px 16px; font-size:13px; font-weight:600; color:var(--muted);
-        border-bottom:2px solid transparent; text-decoration:none; }
+.tab  { padding:10px 16px; font-size:13px; font-weight:600; color:var(--muted); border-bottom:2px solid transparent; text-decoration:none; }
 .tab:hover { color:var(--ink); }
 .tab.active { color:#087b86; border-bottom-color:var(--cyan); }
 
-.filters { display:flex; gap:10px; flex-wrap:wrap; padding:14px 18px; border-bottom:1px solid #edf0f4; }
-.filters .input { flex:1 1 260px; }
-.filters select.input { flex:0 0 180px; }
-.filters .btn.ghost { flex:0 0 auto; }
+/* Fix Table spacing */
+.inventory-table th, .inventory-table td { padding: 12px 15px; border-bottom: 1px solid #edf0f4; }
+.inventory-table th { font-size: 11px; color: #64748b; text-transform: uppercase; font-weight: 700; text-align: left; white-space: nowrap; }
+.inventory-table td { font-size: 13px; color: #334155; vertical-align: middle; }
+.inventory-table td.mono { font-family: 'Space Mono', monospace; color: #475569; }
+.inventory-table .row-actions { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 
+/* Filters Layout */
+.filters { display:flex; gap:10px; flex-wrap:wrap; padding:14px 18px; border-bottom:1px solid #edf0f4; align-items: center; }
+.filters .input { flex:1 1 260px; margin: 0; padding: 10px 12px; border: 1px solid #dce2ea; border-radius: 8px; }
+.filters select.input { flex:0 0 180px; margin: 0; }
+.filters .btn.ghost { flex:0 0 auto; margin: 0; padding: 10px 16px; border: 1px solid #dce2ea; background: #fff; color: #475569; }
+
+/* Status Pills */
+.pill { display: inline-flex; padding: 5px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
 .pill.dim { background:#f1f2f5; color:#7f8796; }
 .pill.warn { background:#fef3c7; color:#b45309; }
 .pill.good { background:#dcfce7; color:#15803d; }
 .pill.out  { background:#fee2e2; color:#b91c1c; }
 
+/* Fix Modal Layout (Force it to float) */
+.inv-modal-backdrop {
+    position: fixed !important;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(15, 23, 42, 0.65) !important;
+    z-index: 9999 !important;
+    display: grid !important;
+    place-items: center !important;
+    padding: 20px;
+}
+.inv-modal-backdrop[hidden] { display: none !important; }
+
+.inv-modal {
+    position: relative;
+    width: min(750px, 100%);
+    background: #fff;
+    border-radius: 15px;
+    box-shadow: 0 24px 80px rgba(16,24,39,0.4);
+    max-height: 90vh;
+    overflow-y: auto;
+    animation: modalRise 0.2s ease-out;
+}
+@keyframes modalRise { from { opacity:0; transform: translateY(20px); } to { opacity:1; transform: translateY(0); } }
+
+.inv-modal .section-head { padding: 20px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+.inv-modal .section-head h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.inv-modal .close-link { background: none; border: none; font-size: 24px; cursor: pointer; color: #64748b; }
+
+/* Force Modal Form Grid */
+.inv-modal .grid-form {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    padding: 20px;
+}
+.inv-modal label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 700; color: #475569; }
+.inv-modal .input { width: 100%; padding: 10px 12px; border: 1px solid #dce2ea; border-radius: 8px; font-size: 13px; }
+.inv-modal .input:focus { border-color: #16b8c6; outline: none; box-shadow: 0 0 0 3px rgba(22,184,198,0.15); }
+
+/* Make full width items span both columns */
+.inv-modal .grid-form label[style*="grid-column:1/-1"],
+.inv-modal .form-actions,
+.inv-modal .field-error,
+.inv-modal .po-items {
+    grid-column: 1 / -1;
+}
+
+.inv-modal .form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; }
+
+/* Purchase Order Items inside Modal */
 .po-items { border:1px solid var(--line); border-radius:10px; padding:14px; background:#fafbff; }
 .po-items-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
-.po-items-head h4 { margin:0; font-size:13px; }
+.po-items-head h4 { margin:0; font-size:14px; font-weight: 700; }
 .po-item-row { display:grid; grid-template-columns:1fr 90px 34px; gap:8px; margin-bottom:8px; }
 .po-item-row .input { width:100%; }
-.po-total { margin:6px 0 0; font-size:13px; text-align:right; }
-.po-total b { color:var(--ink); }
+.po-total { margin:6px 0 0; font-size:14px; text-align:right; font-weight: 700; }
 
 .modal-open { overflow:hidden; }
 
+/* Toast */
 #toast-root { position:fixed; right:18px; bottom:18px; z-index:9999; display:flex; flex-direction:column; gap:8px; }
-.toast { padding:12px 16px; border-radius:10px; font-size:13px; font-weight:600;
-         box-shadow:0 12px 30px rgba(15,23,42,.18); animation:toastIn .18s ease-out; }
+.toast { padding:12px 16px; border-radius:10px; font-size:13px; font-weight:600; box-shadow:0 12px 30px rgba(15,23,42,.18); animation:toastIn .18s ease-out; }
 .toast-ok  { background:#dcfce7; color:#15803d; }
 .toast-err { background:#fee2e2; color:#b91c1c; }
 @keyframes toastIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
-
-@media (max-width:700px) {
-  .filters .input, .filters select.input { flex:1 1 100%; }
-  .po-item-row { grid-template-columns:1fr 70px 34px; }
-}
