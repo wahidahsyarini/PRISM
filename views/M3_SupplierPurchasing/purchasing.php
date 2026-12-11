@@ -65,7 +65,7 @@ $jsVer  = @filemtime(__DIR__ . '/../../js/purchasing.js') ?: time();
     <main class="main">
         <header class="top">
             <div>
-                <p class="eyebrow">SUPPLY CHAIN</p>
+                
                 <h1 class="text-3xl font-bold mt-1">Purchasing</h1>
             </div>
             <div class="flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-slate-200">
