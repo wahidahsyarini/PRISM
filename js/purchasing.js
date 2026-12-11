@@ -366,9 +366,16 @@
     }
   });
 
-  poForm?.addEventListener('submit', async (e) => {
+    poForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const id = $('#po-id').value;
+    const supplierId = parseInt($('#po-supplier').value, 10) || 0;
+
+    if (supplierId <= 0) {
+      $('#po-form-error').textContent = 'Please select a supplier.';
+      return;
+    }
+
     const items = $$('.po-item-row', poList).map(row => ({
       parts_id: parseInt(row.querySelector('.po-item-part').value, 10) || 0,
       quantity: parseInt(row.querySelector('.po-item-qty').value, 10) || 0
@@ -378,16 +385,20 @@
       $('#po-form-error').textContent = 'Add at least one part with quantity > 0.';
       return;
     }
+    
+    // THIS is what tells the API to update vs create!
     const payload = {
       action: id ? 'update' : 'create',
       id: id || undefined,
-      supplier_id: parseInt($('#po-supplier').value, 10) || 0,
+      supplier_id: supplierId,
       expected_date: $('#po-expected').value || '',
       purchase_remark: $('#po-remark').value || '',
       items
     };
+    
     const data = await api(API_POS, { method: 'POST', body: payload });
     if (!data.success) { $('#po-form-error').textContent = data.message || 'Unable to save.'; return; }
+    
     closePo();
     toast(data.message || 'Saved.');
     loadPOs();
