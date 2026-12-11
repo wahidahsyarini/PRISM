@@ -34,6 +34,7 @@
     if (opts.method === 'POST' && csrf) headers['X-CSRF-Token'] = csrf;
     const res = await fetch(url, { ...opts, headers, credentials: 'same-origin' });
     const data = await res.json().catch(() => ({ success: false, message: 'Invalid server response.' }));
+    if (!res.ok && !data.message) data.message = 'Request failed (' + res.status + ')';
     return data;
   }
 
@@ -96,27 +97,17 @@
     });
   }
 
-    function renderSupplierOptions() {
+  function renderSupplierOptions() {
     const sel = $('#po-supplier');
-    if (!sel) {
-        console.log("ERROR: #po-supplier dropdown not found in HTML!");
-        return;
-    }
+    if (!sel) return;
     
-    console.log("Building supplier dropdown. Total suppliers:", suppliers.length);
-    
-    // Filter active
+    // Filter ONLY active suppliers
     const active = suppliers.filter(s => String(s.status).toLowerCase() === 'active');
-    console.log("Active suppliers found:", active.length);
-
     const current = sel.value;
     
-    let html = `<option value="">— Choose supplier —</option>`;
-    active.forEach(s => {
-        html += `<option value="${s.id}">${esc(s.code + ' — ' + s.name)}</option>`;
-    });
-    
-    sel.innerHTML = html;
+    sel.innerHTML = `<option value="">— Choose supplier —</option>` +
+      active.map(s => `<option value="${s.id}">${esc(s.code + ' — ' + s.name)}</option>`).join('');
+      
     if (current) sel.value = current;
   }
 
@@ -202,18 +193,39 @@
     applySupplierFilter();
   });
 
+  // ---------- VIEW SUPPLIER DETAILS ----------
+  const viewSupModal = $('#view-supplier-modal');
+  const closeViewSup = () => { if (viewSupModal) viewSupModal.hidden = true; };
+  $$('.js-close-view-supplier').forEach(b => b.addEventListener('click', closeViewSup));
+
+  document.addEventListener('click', async (e) => {
+    const viewLink = e.target.closest('.js-view-supplier');
+    if (viewLink) {
+      e.preventDefault();
+      const id = viewLink.dataset.id;
+      const sup = suppliers.find(s => String(s.id) === String(id));
+      if (!sup) return;
+      $('#view-supplier-content').innerHTML = `
+        <div style="margin-bottom: 15px; line-height: 1.6;">
+            <p><b>Supplier ID:</b> ${esc(sup.code)}</p>
+            <p><b>Company Name:</b> ${esc(sup.name)}</p>
+            <p><b>Contact Person:</b> ${esc(sup.contact_person || '—')}</p>
+            <p><b>Email:</b> ${esc(sup.email || '—')}</p>
+            <p><b>Address:</b> ${esc(sup.address || '—')}</p>
+            <p><b>Status:</b> <span class="pill ${sup.status.toLowerCase() === 'active' ? 'good' : 'dim'}">${esc(sup.status)}</span></p>
+        </div>
+      `;
+      viewSupModal.hidden = false;
+    }
+  });
+
   // ---------- PURCHASE ORDERS ----------
   async function loadParts() {
     try {
       const res = await fetch(API_PARTS, { credentials: 'same-origin' });
       if (!res.ok) throw new Error('Network error');
       const data = await res.json();
-      if (data && data.success && Array.isArray(data.items)) {
-          parts = data.items;
-      } else {
-          parts = [];
-      }
-      console.log("Parts loaded:", parts);
+      parts = (data && data.success && Array.isArray(data.items)) ? data.items : [];
     } catch (err) {
       console.error("Failed to load parts:", err);
       parts = [];
@@ -302,31 +314,18 @@
     const row = node.querySelector('.po-item-row');
     const sel = row.querySelector('.po-item-part');
     
-    if (!sel) {
-        console.log("ERROR: part dropdown not found in template!");
-    }
-
-    let html = `<option value="" data-price="0">— Choose part —</option>`;
-    if (parts.length > 0) {
-        parts.forEach(p => {
-            html += `<option value="${p.parts_id}" data-price="${p.parts_price}">${esc((p.sku || '') + ' — ' + (p.parts_name || ''))}</option>`;
-        });
-    } else {
-        html = `<option value="">No parts found in database</option>`;
-    }
-    
-    sel.innerHTML = html;
+    sel.innerHTML = `<option value="" data-price="0">— Choose part —</option>` +
+      (parts.length > 0
+        ? parts.map(p => `<option value="${p.parts_id}" data-price="${p.parts_price}">${esc((p.sku || '') + ' — ' + (p.parts_name || ''))}</option>`).join('')
+        : '<option value="">No parts found in database</option>');
         
     if (preselect) sel.value = String(preselect);
     row.querySelector('.po-item-qty').value = qty;
     poList.appendChild(node);
-    
     if (window.lucide) lucide.createIcons();
-    
     row.querySelector('.js-remove-po-item').addEventListener('click', () => { row.remove(); refreshRemoveButtons(); recalcTotal(); });
     sel.addEventListener('change', recalcTotal);
     row.querySelector('.po-item-qty').addEventListener('input', recalcTotal);
-    
     refreshRemoveButtons();
     recalcTotal();
   }
@@ -341,11 +340,7 @@
   }
 
   async function openPoModal(mode, id = null) {
-    if (!poModal) {
-        console.log("ERROR: PO modal not found in HTML!");
-        return;
-    }
-    
+    if (!poModal) return;
     parts = []; 
     await loadParts(); 
     
@@ -358,19 +353,15 @@
       const data = await api(API_POS + '?id=' + id);
       if (!data.success) { toast(data.message || 'Unable to load PO', 'err'); return; }
       const po = data.purchase;
-      
-      const supSelect = $('#po-supplier');
-      if(supSelect) supSelect.value = String(po.supplier_id);
-      
+      $('#po-id').value = po.id;
+      $('#po-supplier').value = String(po.supplier_id);
       $('#po-expected').value = po.expected_date || '';
       $('#po-remark').value = po.remark || '';
       (po.items || []).forEach(it => addPoRow(it.parts_id, it.quantity));
     } else {
       $('#po-modal-title').textContent = 'Create Purchase Order';
       $('#po-id').value = '';
-      const supSelect = $('#po-supplier');
-      if(supSelect) supSelect.value = '';
-      
+      $('#po-supplier').value = '';
       $('#po-expected').value = '';
       $('#po-remark').value = '';
       addPoRow();
@@ -502,33 +493,5 @@
   });
 
   if ($('#supplier-table')) loadSuppliers();
-    // ---------- VIEW SUPPLIER DETAILS ----------
-  const viewSupModal = $('#view-supplier-modal');
-  const closeViewSup = () => { if (viewSupModal) viewSupModal.hidden = true; };
-  $$('.js-close-view-supplier').forEach(b => b.addEventListener('click', closeViewSup));
-
-  document.addEventListener('click', async (e) => {
-    const viewLink = e.target.closest('.js-view-supplier');
-    if (viewLink) {
-      e.preventDefault();
-      const id = viewLink.dataset.id;
-      
-      // Find the supplier in our loaded array
-      const sup = suppliers.find(s => String(s.id) === String(id));
-      if (!sup) return;
-
-      $('#view-supplier-content').innerHTML = `
-        <div style="margin-bottom: 15px; line-height: 1.6;">
-            <p><b>Supplier ID:</b> ${esc(sup.code)}</p>
-            <p><b>Company Name:</b> ${esc(sup.name)}</p>
-            <p><b>Contact Person:</b> ${esc(sup.contact_person || '—')}</p>
-            <p><b>Email:</b> ${esc(sup.email || '—')}</p>
-            <p><b>Address:</b> ${esc(sup.address || '—')}</p>
-            <p><b>Status:</b> <span class="pill ${sup.status.toLowerCase() === 'active' ? 'good' : 'dim'}">${esc(sup.status)}</span></p>
-        </div>
-      `;
-      viewSupModal.hidden = false;
-    }
-  });
   if ($('#po-table')) { loadPOs(); loadParts(); }
 })();
