@@ -12,17 +12,14 @@
         <?php endif; ?>
     </div>
 
-    <!-- FIXED FILTER BAR LAYOUT -->
-    <div class="filters" style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding: 15px 20px; border-bottom: 1px solid #e2e8f0;">
-        <input type="text" class="input" id="supplier-search" placeholder="Search supplier name or ID" style="flex:1; min-width:200px; margin:0;">
-        
-        <select class="input" id="supplier-status-filter" style="width:160px; margin:0;">
+    <div class="filters">
+        <input type="text" class="input" id="supplier-search" placeholder="Search supplier name or ID">
+        <select class="input" id="supplier-status-filter">
             <option value="">All statuses</option>
             <option value="Active">Active</option>
             <option value="Inactive">Inactive</option>
         </select>
-        
-        <button class="btn ghost" type="button" id="supplier-clear" style="margin:0;">Clear</button>
+        <button class="btn ghost" type="button" id="supplier-clear">Clear</button>
     </div>
 
     <div class="table-wrap">
@@ -46,6 +43,7 @@
 </div>
 
 <?php if ($isAdmin): ?>
+<!-- The hidden attribute keeps it hidden until JS opens it -->
 <div class="inv-modal-backdrop" id="supplier-modal" hidden>
     <div class="inv-modal" role="dialog" aria-modal="true" aria-labelledby="supplier-modal-title">
         <div class="section-head">
@@ -61,17 +59,20 @@
             <label>Contact Person<input class="input" name="contact" id="supplier-contact" required maxlength="100"></label>
             <label>Email<input class="input" type="email" name="email" id="supplier-email" required maxlength="100"></label>
             <label>Address<input class="input" name="address" id="supplier-address" required maxlength="255"></label>
+            
+            <!-- Status dropdown -->
             <label>Status
                 <select class="input" name="status" id="supplier-status">
                     <option value="Active">Active</option>
                     <option value="Inactive">Inactive</option>
                 </select>
             </label>
+            
             <div class="form-actions">
                 <button type="button" class="btn secondary js-close-supplier">Cancel</button>
                 <button type="submit" class="btn primary">Save Supplier</button>
             </div>
-            <p class="field-error" id="supplier-form-error" style="grid-column:1/-1;color:#af3030;font-size:12px;margin:0;"></p>
+            <p class="field-error" id="supplier-form-error" style="color:#af3030;font-size:12px;margin:0;"></p>
         </form>
     </div>
 </div>
