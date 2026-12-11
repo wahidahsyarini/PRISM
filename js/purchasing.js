@@ -1,0 +1,401 @@
+(() => {
+  'use strict';
+
+  const isAdmin = window.PRISM_ROLE === 'admin';
+  let csrf = '';
+  let suppliers = [];
+  let parts = [];
+
+  const $  = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fmtRM   = (n) => 'RM ' + Number(n || 0).toFixed(2);
+  const fmtDate = (d) => d ? new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' }) : '—';
+
+  const API_SUPPLIERS = '../../api/suppliers.php';
+  const API_POS       = '../../api/purchase-orders.php';
+  const API_PARTS     = '../../api/parts-list.php';
+
+  const toast = (msg, type = 'ok') => {
+    const root = $('#toast-root') || document.body;
+    const t = document.createElement('div');
+    t.className = 'toast ' + (type === 'err' ? 'toast-err' : 'toast-ok');
+    t.textContent = msg;
+    root.appendChild(t);
+    setTimeout(() => t.remove(), 3200);
+  };
+
+  async function api(url, opts = {}) {
+    const headers = { 'Accept': 'application/json', ...(opts.headers || {}) };
+    if (opts.body && typeof opts.body !== 'string') {
+      opts.body = JSON.stringify(opts.body);
+      headers['Content-Type'] = 'application/json';
+    }
+    if (opts.method === 'POST' && csrf) headers['X-CSRF-Token'] = csrf;
+    const res = await fetch(url, { ...opts, headers, credentials: 'same-origin' });
+    const data = await res.json().catch(() => ({ success: false, message: 'Invalid server response.' }));
+    if (!res.ok && !data.message) data.message = 'Request failed (' + res.status + ')';
+    return data;
+  }
+
+  // ---------- SUPPLIERS ----------
+  async function loadSuppliers() {
+    const data = await api(API_SUPPLIERS);
+    if (!data.success) { toast(data.message, 'err'); return; }
+    csrf = data.csrf || csrf;
+    suppliers = data.suppliers || [];
+    renderSuppliers();
+    renderSupplierOptions();
+  }
+
+  function renderSuppliers() {
+    const tbody = $('#supplier-table tbody');
+    if (!tbody) return;
+    if (!suppliers.length) {
+      tbody.innerHTML = `<tr><td class="empty-row" colspan="${isAdmin ? 7 : 6}">No suppliers yet.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = suppliers.map(s => {
+      const status = String(s.status || 'Active');
+      const isInactive = status.toLowerCase() === 'inactive';
+      const actions = isAdmin ? `
+        <td>
+          <div class="row-actions">
+            <button type="button" class="icon-btn js-edit-supplier" title="Edit"
+              data-id="${s.id}" data-name="${esc(s.name)}" data-contact="${esc(s.contact_person)}"
+              data-email="${esc(s.email)}" data-address="${esc(s.address)}" data-status="${esc(status)}">
+              <i data-lucide="pencil" width="15"></i>
+            </button>
+            <button type="button" class="icon-btn delete js-delete-supplier" title="Delete"
+              data-id="${s.id}" data-name="${esc(s.name)}" ${isInactive ? '' : 'disabled'}>
+              <i data-lucide="trash-2" width="15"></i>
+            </button>
+          </div>
+        </td>` : '';
+      return `
+        <tr data-search="${esc((s.code + ' ' + s.name).toLowerCase())}" data-status="${esc(status)}">
+          <td class="mono">${esc(s.code)}</td>
+          <td><b>${esc(s.name)}</b></td>
+          <td>${esc(s.contact_person || '')}</td>
+          <td>${esc(s.email || '')}</td>
+          <td>${esc(s.address || '')}</td>
+          <td><span class="pill ${isInactive ? 'dim' : 'good'}">${esc(status)}</span></td>
+          ${actions}
+        </tr>`;
+    }).join('');
+    if (window.lucide) lucide.createIcons();
+    applySupplierFilter();
+  }
+
+  function applySupplierFilter() {
+    const q  = ($('#supplier-search')?.value || '').toLowerCase().trim();
+    const st = $('#supplier-status-filter')?.value || '';
+    $$('#supplier-table tbody tr[data-search]').forEach(tr => {
+      const okQ = !q || tr.dataset.search.includes(q);
+      const okS = !st || tr.dataset.status === st;
+      tr.style.display = okQ && okS ? '' : 'none';
+    });
+  }
+
+  function renderSupplierOptions() {
+    const sel = $('#po-supplier');
+    if (!sel) return;
+    const active = suppliers.filter(s => String(s.status).toLowerCase() === 'active');
+    const current = sel.value;
+    sel.innerHTML = `<option value="">— Choose supplier —</option>` +
+      active.map(s => `<option value="${s.id}">${esc(s.code + ' — ' + s.name)}</option>`).join('');
+    if (current) sel.value = current;
+  }
+
+  const supModal = $('#supplier-modal');
+  const supForm  = $('#supplier-form');
+
+  function openSupplierModal(mode, data = {}) {
+    if (!supModal) return;
+    $('#supplier-modal-title').textContent = mode === 'edit' ? 'Edit Supplier' : 'Add Supplier';
+    $('#supplier-id').value       = data.id || '';
+    $('#supplier-name').value     = data.name || '';
+    $('#supplier-contact').value  = data.contact || '';
+    $('#supplier-email').value    = data.email || '';
+    $('#supplier-address').value  = data.address || '';
+    $('#supplier-status').value   = data.status || 'Active';
+    $('#supplier-form-error').textContent = '';
+    supModal.hidden = false;
+    document.body.classList.add('modal-open');
+  }
+  const closeSup = () => { if (supModal) { supModal.hidden = true; document.body.classList.remove('modal-open'); } };
+
+  $('#add-supplier-btn')?.addEventListener('click', () => openSupplierModal('add'));
+  $$('.js-close-supplier').forEach(b => b.addEventListener('click', closeSup));
+
+  document.addEventListener('click', (e) => {
+    const edit = e.target.closest('.js-edit-supplier');
+    if (edit) openSupplierModal('edit', {
+      id: edit.dataset.id, name: edit.dataset.name, contact: edit.dataset.contact,
+      email: edit.dataset.email, address: edit.dataset.address, status: edit.dataset.status
+    });
+
+    const del = e.target.closest('.js-delete-supplier');
+    if (del && !del.disabled) confirmDeleteSupplier(del.dataset.id, del.dataset.name);
+  });
+
+  supForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = $('#supplier-id').value;
+    const payload = {
+      action: id ? 'update' : 'create',
+      id: id || undefined,
+      name: $('#supplier-name').value,
+      contact: $('#supplier-contact').value,
+      email: $('#supplier-email').value,
+      address: $('#supplier-address').value,
+      status: $('#supplier-status').value
+    };
+    const data = await api(API_SUPPLIERS, { method: 'POST', body: payload });
+    if (!data.success) {
+      let msg = data.message || 'Unable to save supplier.';
+      if (data.errors) msg += ' ' + Object.values(data.errors).join(' ');
+      $('#supplier-form-error').textContent = msg;
+      return;
+    }
+    closeSup();
+    toast(data.message || 'Supplier saved.');
+    await loadSuppliers();
+  });
+
+  const delBox = $('#confirm-delete-supplier');
+  let pendingDeleteId = null;
+  function confirmDeleteSupplier(id, name) {
+    if (!delBox) return;
+    pendingDeleteId = id;
+    $('#confirm-supplier-text').textContent = `Delete "${name}"? Only inactive suppliers with no purchase orders can be deleted.`;
+    delBox.hidden = false;
+  }
+  delBox?.addEventListener('click', async (e) => {
+    if (e.target.matches('[data-cancel]') || e.target === delBox) { delBox.hidden = true; return; }
+    if (e.target.matches('[data-confirm]') && pendingDeleteId) {
+      const data = await api(API_SUPPLIERS, { method: 'POST', body: { action: 'delete', id: pendingDeleteId } });
+      delBox.hidden = true;
+      toast(data.message || 'Done', data.success ? 'ok' : 'err');
+      if (data.success) await loadSuppliers();
+    }
+  });
+
+  $('#supplier-search')?.addEventListener('input', applySupplierFilter);
+  $('#supplier-status-filter')?.addEventListener('change', applySupplierFilter);
+  $('#supplier-clear')?.addEventListener('click', () => {
+    if ($('#supplier-search')) $('#supplier-search').value = '';
+    if ($('#supplier-status-filter')) $('#supplier-status-filter').value = '';
+    applySupplierFilter();
+  });
+
+  // ---------- PURCHASE ORDERS ----------
+  async function loadParts() {
+    if (parts.length) return;
+    try {
+      const res = await fetch(API_PARTS, { credentials: 'same-origin' });
+      if (!res.ok) return;
+      const data = await res.json();
+      parts = data.items || [];
+    } catch (_) { /* ignore */ }
+  }
+
+  async function loadPOs() {
+    const data = await api(API_POS);
+    if (!data.success) { toast(data.message, 'err'); return; }
+    csrf = data.csrf || csrf;
+    renderPOs(data.purchases || []);
+  }
+
+  function renderPOs(list) {
+    const tbody = $('#po-table tbody');
+    if (!tbody) return;
+    if (!list.length) {
+      tbody.innerHTML = `<tr><td class="empty-row" colspan="${isAdmin ? 7 : 6}">No purchase orders yet.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = list.map(po => {
+      const status = String(po.status || 'Pending');
+      const lower  = status.toLowerCase();
+      const pill   = lower === 'pending' ? 'warn' : lower === 'received' ? 'good' : 'out';
+      const actions = isAdmin ? (lower === 'pending' ? `
+        <td>
+          <div class="row-actions">
+            <button type="button" class="icon-btn js-edit-po" title="Edit" data-id="${po.id}"><i data-lucide="pencil" width="15"></i></button>
+            <button type="button" class="icon-btn js-cancel-po" title="Cancel" data-id="${po.id}"><i data-lucide="x" width="15"></i></button>
+            <button type="button" class="icon-btn restock js-receive-po" title="Receive" data-id="${po.id}"><i data-lucide="package-check" width="15"></i></button>
+          </div>
+        </td>` : `<td><span class="muted" style="font-size:11px;">No changes allowed</span></td>`) : '';
+
+      return `
+        <tr data-search="${esc((po.number + ' ' + po.supplier_name).toLowerCase())}" data-status="${esc(status)}">
+          <td class="mono">${esc(po.number)}</td>
+          <td><b>${esc(po.supplier_name)}</b></td>
+          <td>${fmtDate(po.order_date)}</td>
+          <td>${fmtDate(po.expected_date)}</td>
+          <td>${fmtRM(po.total)}</td>
+          <td><span class="pill ${pill}">${esc(status)}</span></td>
+          ${actions}
+        </tr>`;
+    }).join('');
+    if (window.lucide) lucide.createIcons();
+    applyPOFilter();
+  }
+
+  function applyPOFilter() {
+    const q  = ($('#po-search')?.value || '').toLowerCase().trim();
+    const st = $('#po-status-filter')?.value || '';
+    $$('#po-table tbody tr[data-search]').forEach(tr => {
+      const okQ = !q || tr.dataset.search.includes(q);
+      const okS = !st || tr.dataset.status === st;
+      tr.style.display = okQ && okS ? '' : 'none';
+    });
+  }
+  $('#po-search')?.addEventListener('input', applyPOFilter);
+  $('#po-status-filter')?.addEventListener('change', applyPOFilter);
+  $('#po-clear')?.addEventListener('click', () => {
+    if ($('#po-search')) $('#po-search').value = '';
+    if ($('#po-status-filter')) $('#po-status-filter').value = '';
+    applyPOFilter();
+  });
+
+  const poModal = $('#po-modal');
+  const poForm  = $('#po-form');
+  const poList  = $('#po-items-list');
+  const poTpl   = $('#po-item-template');
+
+  function recalcTotal() {
+    if (!$('#po-total')) return;
+    let total = 0;
+    $$('.po-item-row', poList || document).forEach(row => {
+      const sel = row.querySelector('.po-item-part');
+      const qty = parseInt(row.querySelector('.po-item-qty').value, 10) || 0;
+      const price = parseFloat(sel.selectedOptions[0]?.dataset.price || '0') || 0;
+      total += price * qty;
+    });
+    $('#po-total').textContent = fmtRM(total);
+  }
+
+  function addPoRow(preselect = null, qty = 1) {
+    if (!poTpl || !poList) return;
+    const node = poTpl.content.cloneNode(true);
+    const row = node.querySelector('.po-item-row');
+    const sel = row.querySelector('.po-item-part');
+    sel.innerHTML = `<option value="" data-price="0">— Choose part —</option>` +
+      (parts.length
+        ? parts.map(p => `<option value="${p.parts_id}" data-price="${p.parts_price}">${esc((p.sku || '') + ' — ' + (p.parts_name || ''))}</option>`).join('')
+        : '<option value="">No parts available</option>');
+    if (preselect) sel.value = String(preselect);
+    row.querySelector('.po-item-qty').value = qty;
+    poList.appendChild(node);
+    if (window.lucide) lucide.createIcons();
+    row.querySelector('.js-remove-po-item').addEventListener('click', () => { row.remove(); refreshRemoveButtons(); recalcTotal(); });
+    sel.addEventListener('change', recalcTotal);
+    row.querySelector('.po-item-qty').addEventListener('input', recalcTotal);
+    refreshRemoveButtons();
+    recalcTotal();
+  }
+
+  function refreshRemoveButtons() {
+    if (!poList) return;
+    const rows = $$('.po-item-row', poList);
+    rows.forEach(r => {
+      const btn = r.querySelector('.js-remove-po-item');
+      if (btn) btn.disabled = rows.length === 1;
+    });
+  }
+
+  async function openPoModal(mode, id = null) {
+    if (!poModal) return;
+    await loadParts();
+    $('#po-form-error').textContent = '';
+    poList.innerHTML = '';
+    $('#po-order-date').value = new Date().toISOString().slice(0, 10);
+
+    if (mode === 'edit' && id) {
+      $('#po-modal-title').textContent = 'Edit Purchase Order';
+      const data = await api(API_POS + '?id=' + id);
+      if (!data.success) { toast(data.message || 'Unable to load PO', 'err'); return; }
+      const po = data.purchase;
+      $('#po-id').value = po.id;
+      $('#po-supplier').value = String(po.supplier_id);
+      $('#po-expected').value = po.expected_date || '';
+      $('#po-remark').value = po.remark || '';
+      (po.items || []).forEach(it => addPoRow(it.parts_id, it.quantity));
+    } else {
+      $('#po-modal-title').textContent = 'Create Purchase Order';
+      $('#po-id').value = '';
+      $('#po-supplier').value = '';
+      $('#po-expected').value = '';
+      $('#po-remark').value = '';
+      addPoRow();
+    }
+    poModal.hidden = false;
+    document.body.classList.add('modal-open');
+  }
+
+  const closePo = () => { if (poModal) { poModal.hidden = true; document.body.classList.remove('modal-open'); } };
+
+  $('#add-po-btn')?.addEventListener('click', () => openPoModal('create'));
+  $$('.js-close-po').forEach(b => b.addEventListener('click', closePo));
+  $('#add-po-item')?.addEventListener('click', () => addPoRow());
+
+  document.addEventListener('click', async (e) => {
+    const edit = e.target.closest('.js-edit-po');
+    if (edit) { openPoModal('edit', edit.dataset.id); return; }
+
+    const cancel = e.target.closest('.js-cancel-po');
+    if (cancel) {
+      if (!confirm('Cancel this purchase order?')) return;
+      const data = await api(API_POS, { method: 'POST', body: { action: 'cancel', id: cancel.dataset.id } });
+      toast(data.message || 'Done', data.success ? 'ok' : 'err');
+      if (data.success) loadPOs();
+      return;
+    }
+
+    const receive = e.target.closest('.js-receive-po');
+    if (receive) {
+      if (!confirm('Mark this PO as received? Stock will be added to inventory.')) return;
+      const data = await api(API_POS, { method: 'POST', body: { action: 'receive', id: receive.dataset.id } });
+      toast(data.message || 'Done', data.success ? 'ok' : 'err');
+      if (data.success) loadPOs();
+    }
+  });
+
+  poForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = $('#po-id').value;
+    const items = $$('.po-item-row', poList).map(row => ({
+      parts_id: parseInt(row.querySelector('.po-item-part').value, 10) || 0,
+      quantity: parseInt(row.querySelector('.po-item-qty').value, 10) || 0
+    })).filter(i => i.parts_id > 0 && i.quantity > 0);
+
+    if (!items.length) {
+      $('#po-form-error').textContent = 'Add at least one part with quantity > 0.';
+      return;
+    }
+    const payload = {
+      action: id ? 'update' : 'create',
+      id: id || undefined,
+      supplier_id: parseInt($('#po-supplier').value, 10) || 0,
+      expected_date: $('#po-expected').value || '',
+      purchase_remark: $('#po-remark').value || '',
+      items
+    };
+    const data = await api(API_POS, { method: 'POST', body: payload });
+    if (!data.success) { $('#po-form-error').textContent = data.message || 'Unable to save.'; return; }
+    closePo();
+    toast(data.message || 'Saved.');
+    loadPOs();
+  });
+
+  [supModal, poModal].forEach(m => m?.addEventListener('click', (e) => { if (e.target === m) m.hidden = true; }));
+
+  $('#signout-side')?.addEventListener('click', async () => {
+    try { await fetch('../../api/logout.php', { method: 'POST' }); } catch (_) {}
+    window.location.href = '../../index.php';
+  });
+
+  if ($('#supplier-table')) loadSuppliers();
+  if ($('#po-table')) { loadPOs(); loadParts(); }
+})();
