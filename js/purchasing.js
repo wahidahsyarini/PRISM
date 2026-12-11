@@ -471,5 +471,33 @@
   });
 
   if ($('#supplier-table')) loadSuppliers();
+    // ---------- VIEW SUPPLIER DETAILS ----------
+  const viewSupModal = $('#view-supplier-modal');
+  const closeViewSup = () => { if (viewSupModal) viewSupModal.hidden = true; };
+  $$('.js-close-view-supplier').forEach(b => b.addEventListener('click', closeViewSup));
+
+  document.addEventListener('click', async (e) => {
+    const viewLink = e.target.closest('.js-view-supplier');
+    if (viewLink) {
+      e.preventDefault();
+      const id = viewLink.dataset.id;
+      
+      // Find the supplier in our loaded array
+      const sup = suppliers.find(s => String(s.id) === String(id));
+      if (!sup) return;
+
+      $('#view-supplier-content').innerHTML = `
+        <div style="margin-bottom: 15px; line-height: 1.6;">
+            <p><b>Supplier ID:</b> ${esc(sup.code)}</p>
+            <p><b>Company Name:</b> ${esc(sup.name)}</p>
+            <p><b>Contact Person:</b> ${esc(sup.contact_person || '—')}</p>
+            <p><b>Email:</b> ${esc(sup.email || '—')}</p>
+            <p><b>Address:</b> ${esc(sup.address || '—')}</p>
+            <p><b>Status:</b> <span class="pill ${sup.status.toLowerCase() === 'active' ? 'good' : 'dim'}">${esc(sup.status)}</span></p>
+        </div>
+      `;
+      viewSupModal.hidden = false;
+    }
+  });
   if ($('#po-table')) { loadPOs(); loadParts(); }
 })();
