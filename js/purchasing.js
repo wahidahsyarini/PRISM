@@ -62,15 +62,15 @@
       if (isAdmin) {
         actions = `
         <td>
-          <div class="row-actions">
-            <button type="button" class="icon-btn js-edit-supplier" title="Edit"
+          <div class="row-actions" style="display: flex; gap: 5px; align-items: center;">
+            <button type="button" class="btn sm secondary js-edit-supplier" title="Edit"
               data-id="${s.id}" data-name="${s.name}" data-contact="${s.contact_person || ''}"
               data-email="${s.email || ''}" data-address="${s.address || ''}" data-status="${status}">
-              <i data-lucide="pencil" width="15"></i>
+              Edit
             </button>
-            <button type="button" class="icon-btn delete js-delete-supplier" title="Delete"
-              data-id="${s.id}" data-name="${s.name}" ${isInactive ? '' : 'disabled'}>
-              <i data-lucide="trash-2" width="15"></i>
+            <button type="button" class="btn sm danger js-delete-supplier" title="Delete"
+              data-id="${s.id}" data-name="${s.name}" ${isInactive ? '' : 'disabled'} style="background:#fee2e2; color:#b91c1c; border:none;">
+              Delete
             </button>
           </div>
         </td>`;
@@ -260,10 +260,10 @@
           if (lower === 'pending') {
               actions = `
                 <td>
-                  <div class="row-actions">
-                    <button type="button" class="icon-btn js-edit-po" title="Edit" data-id="${po.id}"><i data-lucide="pencil" width="15"></i></button>
-                    <button type="button" class="icon-btn js-cancel-po" title="Cancel" data-id="${po.id}"><i data-lucide="x" width="15"></i></button>
-                    <button type="button" class="icon-btn restock js-receive-po" title="Receive" data-id="${po.id}"><i data-lucide="package-check" width="15"></i></button>
+                  <div class="row-actions" style="display: flex; gap: 5px; align-items: center;">
+                    <button type="button" class="btn sm secondary js-edit-po" data-id="${po.id}" style="padding: 4px 8px; font-size: 11px;">Edit</button>
+                    <button type="button" class="btn sm danger js-cancel-po" data-id="${po.id}" style="padding: 4px 8px; font-size: 11px; background: #fee2e2; color: #b91c1c; border: none;">Cancel</button>
+                    <button type="button" class="btn sm primary js-receive-po" data-id="${po.id}" style="padding: 4px 8px; font-size: 11px; background: #10b981; color: white; border: none;">Receive</button>
                   </div>
                 </td>`;
           } else {
@@ -519,7 +519,7 @@
       loadSuppliers();
   }
   if ($('#po-table')) {
-      loadSuppliers().then(() => { // ensure suppliers load before opening modal
+      loadSuppliers().then(() => { 
           loadPOs(); 
           loadParts(); 
       });
