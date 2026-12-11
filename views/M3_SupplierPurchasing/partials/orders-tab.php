@@ -97,4 +97,18 @@
         <button type="button" class="icon-btn delete js-remove-po-item" title="Remove"><i data-lucide="trash-2" width="15"></i></button>
     </div>
 </template>
+
+<!-- View PO Details Modal -->
+<div class="inv-modal-backdrop" id="view-po-modal" hidden>
+    <div class="inv-modal" style="width: min(600px, 100%);">
+        <div class="section-head">
+            <h2>Purchase Order Details</h2>
+            <button type="button" class="close-link js-close-view-po">&times;</button>
+        </div>
+        <div class="modal-body" id="view-po-content" style="padding: 20px;">
+            <!-- Content injected by JS -->
+        </div>
+    </div>
+</div>
+
 <?php endif; ?>
