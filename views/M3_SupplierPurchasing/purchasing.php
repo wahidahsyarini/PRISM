@@ -13,7 +13,8 @@ if (!$isAdmin && !$isTech) {
     exit('Access denied. Purchasing is only available to Shop Admin and Technician.');
 }
 
-$tab = ($_GET['tab'] ?? 'suppliers') === 'orders' ? 'orders' : 'suppliers';
+$defaultTab = $isAdmin ? 'suppliers' : 'orders';
+$tab = ($_GET['tab'] ?? $defaultTab) === 'orders' ? 'orders' : 'suppliers';
 $displayName = $_SESSION['name'] ?? 'User';
 $initials = '';
 foreach (preg_split('/\s+/', trim($displayName)) as $p) {
@@ -75,8 +76,10 @@ $jsVer  = @filemtime(__DIR__ . '/../../js/purchasing.js') ?: time();
 
         <div id="page-flash"></div>
 
-        <div class="tabs">
-            <a class="tab <?= $tab === 'suppliers' ? 'active' : '' ?>" href="?tab=suppliers">Suppliers</a>
+                <div class="tabs">
+            <?php if ($isAdmin): ?>
+                <a class="tab <?= $tab === 'suppliers' ? 'active' : '' ?>" href="?tab=suppliers">Suppliers</a>
+            <?php endif; ?>
             <a class="tab <?= $tab === 'orders'    ? 'active' : '' ?>" href="?tab=orders">Purchase Orders</a>
         </div>
 
