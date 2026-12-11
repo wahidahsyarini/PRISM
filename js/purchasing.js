@@ -74,7 +74,7 @@
         </td>` : '';
       return `
         <tr data-search="${esc((s.code + ' ' + s.name).toLowerCase())}" data-status="${esc(status)}">
-          <td class="mono">${esc(s.code)}</td>
+          <td class="mono"><a href="#" class="js-view-supplier" data-id="${s.id}" style="color:#16b8c6;text-decoration:underline;cursor:pointer;">${esc(s.code)}</a></td>
           <td><b>${esc(s.name)}</b></td>
           <td>${esc(s.contact_person || '')}</td>
           <td>${esc(s.email || '')}</td>
@@ -97,13 +97,17 @@
     });
   }
 
-  function renderSupplierOptions() {
+    function renderSupplierOptions() {
     const sel = $('#po-supplier');
     if (!sel) return;
+    
+    // Filter ONLY active suppliers
     const active = suppliers.filter(s => String(s.status).toLowerCase() === 'active');
     const current = sel.value;
+    
     sel.innerHTML = `<option value="">— Choose supplier —</option>` +
       active.map(s => `<option value="${s.id}">${esc(s.code + ' — ' + s.name)}</option>`).join('');
+      
     if (current) sel.value = current;
   }
 
@@ -229,7 +233,7 @@
 
       return `
         <tr data-search="${esc((po.number + ' ' + po.supplier_name).toLowerCase())}" data-status="${esc(status)}">
-          <td class="mono">${esc(po.number)}</td>
+          <td class="mono"><a href="#" class="js-view-po" data-id="${po.id}" style="color:#16b8c6;text-decoration:underline;cursor:pointer;">${esc(po.number)}</a></td>
           <td><b>${esc(po.supplier_name)}</b></td>
           <td>${fmtDate(po.order_date)}</td>
           <td>${fmtDate(po.expected_date)}</td>
@@ -398,4 +402,55 @@
 
   if ($('#supplier-table')) loadSuppliers();
   if ($('#po-table')) { loadPOs(); loadParts(); }
+
+  // ---------- VIEW PO DETAILS ----------
+  const viewPoModal = $('#view-po-modal');
+  const closeViewPo = () => { if (viewPoModal) viewPoModal.hidden = true; };
+  $$('.js-close-view-po').forEach(b => b.addEventListener('click', closeViewPo));
+
+  document.addEventListener('click', async (e) => {
+    const viewLink = e.target.closest('.js-view-po');
+    if (viewLink) {
+      e.preventDefault();
+      const id = viewLink.dataset.id;
+      const data = await api(API_POS + '?id=' + id);
+      if (!data.success) { toast('Unable to load PO', 'err'); return; }
+      
+      const po = data.purchase;
+      let itemsHtml = po.items.map(it => `
+        <tr>
+            <td style="padding:8px; border-bottom:1px solid #eee;">${esc(it.sku)}</td>
+            <td style="padding:8px; border-bottom:1px solid #eee;">${esc(it.parts_name)}</td>
+            <td style="padding:8px; border-bottom:1px solid #eee; text-align:center;">${it.quantity}</td>
+            <td style="padding:8px; border-bottom:1px solid #eee; text-align:right;">RM ${parseFloat(it.parts_price).toFixed(2)}</td>
+        </tr>
+      `).join('');
+
+      $('#view-po-content').innerHTML = `
+        <div style="margin-bottom: 15px;">
+            <p><b>PO Number:</b> ${esc(po.number)}</p>
+            <p><b>Supplier:</b> ${esc(po.supplier_name)}</p>
+            <p><b>Status:</b> <span class="pill ${po.status === 'Pending' ? 'warn' : po.status === 'Received' ? 'good' : 'out'}">${esc(po.status)}</span></p>
+            <p><b>Date:</b> ${fmtDate(po.order_date)}</p>
+        </div>
+        <h4 style="font-weight:bold; margin-bottom:8px; border-bottom:1px solid #ddd; padding-bottom:4px;">Items</h4>
+        <table style="width:100%; font-size:13px; text-align:left; margin-bottom:10px;">
+            <thead>
+                <tr>
+                    <th style="padding:8px; border-bottom:2px solid #ddd;">SKU</th>
+                    <th style="padding:8px; border-bottom:2px solid #ddd;">Part Name</th>
+                    <th style="padding:8px; border-bottom:2px solid #ddd; text-align:center;">Qty</th>
+                    <th style="padding:8px; border-bottom:2px solid #ddd; text-align:right;">Price</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${itemsHtml}
+            </tbody>
+        </table>
+        <p style="text-align:right; font-size:16px; font-weight:bold; margin-top:10px;">Total: RM ${parseFloat(po.total).toFixed(2)}</p>
+      `;
+      viewPoModal.hidden = false;
+    }
+  });
+
 })();
