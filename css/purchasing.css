@@ -89,3 +89,18 @@
 .toast-ok  { background:#dcfce7; color:#15803d; }
 .toast-err { background:#fee2e2; color:#b91c1c; }
 @keyframes toastIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+
+/* FORCE DROPDOWNS TO BE VISIBLE AND WORK */
+#po-supplier, 
+#po-supplier option,
+.po-item-part,
+.po-item-part option {
+    display: block !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    height: auto !important;
+    color: #172033 !important;
+    background-color: #ffffff !important;
+    font-size: 14px !important;
+    padding: 8px !important;
+}
