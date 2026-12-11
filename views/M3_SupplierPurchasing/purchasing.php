@@ -46,9 +46,18 @@ $jsVer  = @filemtime(__DIR__ . '/../../js/purchasing.js') ?: time();
             <div class="mt-1 text-sm text-white font-semibold"><?= htmlspecialchars($_SESSION['role'], ENT_QUOTES) ?></div>
         </div>
         <nav id="nav-list" class="flex-1 flex flex-col gap-1">
-            <a class="nav" href="/SQA_Prism/dashboard.php"><i data-lucide="layout-dashboard" width="18"></i><span class="txt">Dashboard</span></a>
-            <a class="nav active" href="/SQA_Prism/views/M3_SupplierPurchasing/purchasing.php?tab=<?= $tab ?>"><i data-lucide="truck" width="18"></i><span class="txt">Purchasing</span></a>
-        </nav>
+    <a class="nav" href="/SQA_Prism/dashboard.php"><i data-lucide="layout-dashboard" width="18"></i><span class="txt">Dashboard</span></a>
+    
+    <?php if ($isAdmin): ?>
+        <a class="nav" href="/SQA_Prism/views/M1_UserRoleManagement/users.php"><i data-lucide="users" width="18"></i><span class="txt">Users</span></a>
+    <?php endif; ?>
+
+    <a class="nav" href="/SQA_Prism/views/M2_ManageInventory/<?= $isAdmin ? 'admin_inventory.php' : 'technician_inventory.php' ?>"><i data-lucide="package" width="18"></i><span class="txt">Inventory</span></a>
+    
+    <a class="nav active" href="/SQA_Prism/views/M3_SupplierPurchasing/purchasing.php?tab=<?= $tab ?>"><i data-lucide="truck" width="18"></i><span class="txt">Purchasing</span></a>
+    
+    <a class="nav" href="/SQA_Prism/views/M4_ManageRepairJob/<?= $isAdmin ? 'repairs_admin.php' : 'repairs_technician.php' ?>"><i data-lucide="wrench" width="18"></i><span class="txt">Repairs</span></a>
+</nav>
         <button id="signout-side" class="nav" type="button"><i data-lucide="log-out" width="18"></i><span class="txt">Sign out</span></button>
     </aside>
 
