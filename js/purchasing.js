@@ -194,14 +194,23 @@
   });
 
   // ---------- PURCHASE ORDERS ----------
-  async function loadParts() {
-    if (parts.length) return;
+    async function loadParts() {
     try {
       const res = await fetch(API_PARTS, { credentials: 'same-origin' });
-      if (!res.ok) return;
+      if (!res.ok) throw new Error('Network error');
       const data = await res.json();
-      parts = data.items || [];
-    } catch (_) { /* ignore */ }
+      
+      // Check if the data has an items array
+      if (data && data.success && Array.isArray(data.items)) {
+          parts = data.items;
+      } else {
+          parts = [];
+      }
+      console.log("Parts successfully loaded into JS:", parts);
+    } catch (err) {
+      console.error("Failed to load parts:", err);
+      parts = [];
+    }
   }
 
   async function loadPOs() {
@@ -285,17 +294,23 @@
     const node = poTpl.content.cloneNode(true);
     const row = node.querySelector('.po-item-row');
     const sel = row.querySelector('.po-item-part');
+    
+    // Build the options
     sel.innerHTML = `<option value="" data-price="0">— Choose part —</option>` +
-      (parts.length
+      (parts.length > 0
         ? parts.map(p => `<option value="${p.parts_id}" data-price="${p.parts_price}">${esc((p.sku || '') + ' — ' + (p.parts_name || ''))}</option>`).join('')
-        : '<option value="">No parts available</option>');
+        : '<option value="">No parts found in database</option>');
+        
     if (preselect) sel.value = String(preselect);
     row.querySelector('.po-item-qty').value = qty;
     poList.appendChild(node);
+    
     if (window.lucide) lucide.createIcons();
+    
     row.querySelector('.js-remove-po-item').addEventListener('click', () => { row.remove(); refreshRemoveButtons(); recalcTotal(); });
     sel.addEventListener('change', recalcTotal);
     row.querySelector('.po-item-qty').addEventListener('input', recalcTotal);
+    
     refreshRemoveButtons();
     recalcTotal();
   }
@@ -309,9 +324,13 @@
     });
   }
 
-  async function openPoModal(mode, id = null) {
+    async function openPoModal(mode, id = null) {
     if (!poModal) return;
-    await loadParts();
+    
+    // Force it to reload parts every time the modal opens
+    parts = []; 
+    await loadParts(); 
+    
     $('#po-form-error').textContent = '';
     poList.innerHTML = '';
     $('#po-order-date').value = new Date().toISOString().slice(0, 10);
