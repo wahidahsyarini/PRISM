@@ -1,3 +1,4 @@
+
 /* PRISM Dashboard */
 
 const $ = (selector) => document.querySelector(selector);
@@ -401,6 +402,4 @@ async function bootDashboard() {
     }
 }
 
-if ($('#page-content')) {
-    bootDashboard();
-}
+bootDashboard();

@@ -191,6 +191,19 @@ try {
         mysqli_stmt_close($stmt);
     }
 
+    // Record the user's own changes in the activity log
+    $logStmt = mysqli_prepare($link, 'INSERT INTO activity_log (user_name, role, action, reference) VALUES (?, ?, ?, ?)');
+    $logAction = 'PROFILE_UPDATE';
+    $logRef = $_SESSION['username'] . ': updated own profile (name ' . $name . ', initials ' . ($storedInitials ?? '-') . ')';
+    mysqli_stmt_bind_param($logStmt, 'ssss', $name, $_SESSION['role'], $logAction, $logRef);
+    mysqli_stmt_execute($logStmt);
+    if ($changePassword) {
+        $logAction = 'PASSWORD_CHANGE';
+        $logRef = $_SESSION['username'] . ': changed own password';
+        mysqli_stmt_execute($logStmt);
+    }
+    mysqli_stmt_close($logStmt);
+
     mysqli_commit($link);
 
     $_SESSION['name'] = $name;

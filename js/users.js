@@ -5,6 +5,10 @@ const $ = (selector) => document.querySelector(selector);
 
 let users = [];
 let csrfToken = "";
+let currentPage = 1;
+let totalPages = 1;
+let totalUsers = 0;
+let searchTimer = null;
 
 function esc(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -26,7 +30,7 @@ function feedback(message, error = false) {
   el.style.color = error ? "#b91c1c" : "#15803d";
 }
 
-async function api(payload = null) {
+async function api(payload = null, query = "") {
   const options = {
     credentials: "same-origin"
   };
@@ -40,7 +44,7 @@ async function api(payload = null) {
     options.body = JSON.stringify(payload);
   }
 
-  const response = await fetch(USERS_API, options);
+  const response = await fetch(USERS_API + query, options);
   const raw = await response.text();
 
   let result;
@@ -54,20 +58,33 @@ async function api(payload = null) {
   }
 
   if (!response.ok || !result.success) {
-    throw new Error(result.message || "Request failed.");
+    const error = new Error(result.message || "Request failed.");
+    error.field = result.field || null;
+    throw error;
   }
 
   return result;
 }
 
-async function loadUsers() {
+async function loadUsers(page = currentPage) {
   try {
-    const result = await api();
+    // Filters and paging are done by the server (20 users per page)
+    const params = new URLSearchParams({
+      page,
+      q: $("#user-search").value.trim(),
+      role: $("#user-role").value,
+      status: $("#user-status").value
+    });
+    const result = await api(null, "?" + params.toString());
 
     users = result.users || [];
     csrfToken = result.csrf || "";
+    currentPage = result.page || 1;
+    totalPages = result.pages || 1;
+    totalUsers = result.total || 0;
 
     drawUsers();
+    drawPager();
   } catch (error) {
     $("#users-body").innerHTML = `
       <tr>
@@ -88,23 +105,26 @@ function statusBadge(status) {
   `;
 }
 
+function drawPager() {
+  const pager = $("#users-pager");
+  if (!pager) return;
+  const first = totalUsers === 0 ? 0 : (currentPage - 1) * 20 + 1;
+  const last = Math.min(currentPage * 20, totalUsers);
+
+  pager.innerHTML = `
+    <span class="pager-info">Showing ${first}-${last} of ${totalUsers} users</span>
+    <div class="flex items-center gap-2">
+      <button class="btn secondary" type="button" id="page-prev" ${currentPage <= 1 ? "disabled" : ""}>Previous</button>
+      <span>Page ${currentPage} of ${totalPages}</span>
+      <button class="btn secondary" type="button" id="page-next" ${currentPage >= totalPages ? "disabled" : ""}>Next</button>
+    </div>
+  `;
+  $("#page-prev").onclick = () => loadUsers(currentPage - 1);
+  $("#page-next").onclick = () => loadUsers(currentPage + 1);
+}
+
 function drawUsers() {
-  const query = $("#user-search").value.trim().toLowerCase();
-  const role = $("#user-role").value;
-  const status = $("#user-status").value;
-
-  const filtered = users.filter((user) => {
-    const text =
-      `${user.name} ${user.username} ${user.email}`.toLowerCase();
-
-    return (
-      text.includes(query) &&
-      (!role || user.role === role) &&
-      (!status || user.status === status)
-    );
-  });
-
-  $("#users-body").innerHTML = filtered.map((user) => {
+  $("#users-body").innerHTML = users.map((user) => {
     const id = Number(user.id);
     const inactive = user.status === "Inactive";
 
@@ -202,15 +222,19 @@ function openUserForm(id = null) {
       <form id="user-form">
         <div class="user-modal-body">
 
+          <p class="text-xs text-slate-500 mb-3">
+            Fields marked <span class="text-red-600 font-bold">*</span> are required.
+          </p>
+
           <div class="form-group">
-            <label class="label" for="u-name">Name</label>
+            <label class="label" for="u-name">Name <span class="text-red-600">*</span></label>
             <input class="field" id="u-name" required
                    maxlength="100" value="${esc(user?.name)}">
           </div>
 
           <div class="form-group">
             <label class="label" for="u-password">
-              ${editing ? "New Password (optional)" : "Password"}
+              ${editing ? "New Password (optional)" : 'Password <span class="text-red-600">*</span>'}
             </label>
             <input class="field" id="u-password"
                    type="password" minlength="8"
@@ -222,14 +246,14 @@ function openUserForm(id = null) {
           </div>
 
           <div class="form-group">
-            <label class="label" for="u-username">Username</label>
+            <label class="label" for="u-username">Username <span class="text-red-600">*</span></label>
             <input class="field" id="u-username" required
                    maxlength="120" placeholder="name@prism"
                    value="${esc(user?.username)}">
           </div>
 
           <div class="form-group">
-            <label class="label" for="u-email">Email</label>
+            <label class="label" for="u-email">Email <span class="text-red-600">*</span></label>
             <input class="field" id="u-email" required
                    type="email" maxlength="150"
                    value="${esc(user?.email)}">
@@ -281,6 +305,17 @@ function openUserForm(id = null) {
     event.preventDefault();
 
     const button = $("#save-user");
+
+    // Ask for confirmation before an account is deactivated
+    if (
+      editing &&
+      user.status === "Active" &&
+      $("#u-status").value === "Inactive" &&
+      !confirm(`Deactivate ${user.name} (${user.username})? This user will no longer be able to log in.`)
+    ) {
+      return;
+    }
+
     button.disabled = true;
 
     try {
@@ -301,6 +336,16 @@ function openUserForm(id = null) {
 
     } catch (error) {
       $("#form-feedback").textContent = error.message;
+
+      // Highlight the field that the server reported as wrong
+      document.querySelectorAll("#user-form .field").forEach((field) => {
+        field.style.borderColor = "";
+      });
+      const wrong = error.field ? $(`#u-${error.field}`) : null;
+      if (wrong) {
+        wrong.style.borderColor = "#dc2626";
+        wrong.focus();
+      }
 
     } finally {
       button.disabled = false;
@@ -388,7 +433,7 @@ async function activityDrawer(id) {
         <div class="activity-item">
           <strong>${esc(item.action)}</strong>
           <p>${esc(item.note || "")}</p>
-          <small>${esc(item.created_at || "")}</small>
+          <small>${esc(item.created_at || "")} by ${esc(item.actor || "-")}</small>
         </div>
       `).join("") || `
         <p class="text-sm text-slate-500">
@@ -406,9 +451,12 @@ async function activityDrawer(id) {
 }
 
 // Filters
-$("#user-search").addEventListener("input", drawUsers);
-$("#user-role").addEventListener("change", drawUsers);
-$("#user-status").addEventListener("change", drawUsers);
+$("#user-search").addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => loadUsers(1), 300);
+});
+$("#user-role").addEventListener("change", () => loadUsers(1));
+$("#user-status").addEventListener("change", () => loadUsers(1));
 
 // Add button
 $("#add-user").addEventListener("click", () => openUserForm());

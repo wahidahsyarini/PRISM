@@ -12,7 +12,7 @@ function respond(int $status, array $data): void {
     exit;
 }
 
-if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Allow: POST');
     respond(405, [
         'success' => false,
@@ -125,6 +125,16 @@ try {
         'username' => $user['username'],
         'role' => $user['role']
     ];
+
+    // Activity log: successful login
+    $stmt = mysqli_prepare(
+        $link,
+        "INSERT INTO activity_log (user_name, role, action, reference) VALUES (?, ?, 'LOGIN', ?)"
+    );
+    $reference = $user['username'] . ': logged in as ' . $user['role'];
+    mysqli_stmt_bind_param($stmt, 'sss', $user['name'], $user['role'], $reference);
+    mysqli_stmt_execute($stmt);
+    mysqli_stmt_close($stmt);
 
     respond(200, [
         'success' => true,
