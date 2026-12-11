@@ -241,13 +241,19 @@ $columnCount = 6;
         <section class="card users-panel">
 
             <div class="users-toolbar">
-                <form class="users-filters" data-inventory-filters>
+                <form class="users-filters standard-filter-grid" data-inventory-filters>
 
+                    <label class="filter-control">Search
+                    <span class="search-input-wrap">
                     <input name="q" class="field" type="search"
                            value="<?= inv_h($search) ?>"
                            placeholder="Search product, SKU, brand or device"
                            aria-label="Search inventory">
+                    <button class="search-icon-button" type="submit" aria-label="Search inventory" title="Search"><i data-lucide="search" width="16"></i></button>
+                    </span>
+                    </label>
 
+                    <label class="filter-control">Category
                     <select name="category" class="field" aria-label="Filter by category">
                         <option value="">All categories</option>
                         <?php foreach ($categoryOptions as $categoryOption): ?>
@@ -256,13 +262,16 @@ $columnCount = 6;
                         </option>
                         <?php endforeach; ?>
                     </select>
+                    </label>
 
+                    <label class="filter-control">Stock status
                     <select name="stock" class="field" aria-label="Filter by stock status">
                         <option value="">All stock statuses</option>
                         <option value="in" <?= $stockFilter === 'in' ? 'selected' : '' ?>>In stock</option>
                         <option value="low" <?= $stockFilter === 'low' ? 'selected' : '' ?>>Low stock</option>
                         <option value="out" <?= $stockFilter === 'out' ? 'selected' : '' ?>>Out of stock</option>
                     </select>
+                    </label>
 
                     <?php if ($search !== '' || $categoryFilter !== '' || $stockFilter !== ''): ?>
                     <button class="btn secondary" type="button" data-clear-inventory-filters>Clear</button>

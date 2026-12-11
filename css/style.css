@@ -206,6 +206,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 /* Buttons: .btn alone for group, .btn.primary for prototype */
 .btn { display:inline-flex; align-items:center; justify-content:center; gap:7px; background:var(--cyan); color:#05242a; border:0; border-radius:9px; padding:10px 13px; font-weight:700; font-size:.84rem; text-decoration:none; }
+.btn { white-space: nowrap; flex-wrap: nowrap; }
 .btn:hover { background:#0fa7b5; }
 .btn.primary,.primary { background:var(--cyan); color:#05242a; }
 .btn.primary:hover,.primary:hover { background:#0fa7b5; }
@@ -233,3 +234,65 @@ select.field,select.input { cursor:pointer; }
 .brand .prism-logo { display:block; width:34px; height:34px; padding:2px; box-sizing:border-box; flex-shrink:0; object-fit:contain; border-radius:8px; background:#fff; }
 
 .brand .prism-wordmark{display:block;width:136px;height:42px;max-width:136px;object-fit:contain;flex:none}
+
+/* Consistent filter rows and explicit search actions across modules. */
+.standard-filter-grid,
+.users-filters.standard-filter-grid,
+.filters.standard-filter-grid,
+#filterForm.standard-filter-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(150px, 1fr)) max-content max-content;
+  align-items: end;
+  gap: 12px;
+  width: 100%;
+}
+.standard-filter-grid > label { min-width: 0; }
+.standard-filter-grid > label input,
+.standard-filter-grid > label select { width: 100%; }
+.filters.standard-filter-grid { max-width: 760px; }
+#filterForm.standard-filter-grid { max-width: 760px; }
+@media (max-width: 900px) {
+  .standard-filter-grid,
+  .users-filters.standard-filter-grid,
+  .filters.standard-filter-grid,
+  #filterForm.standard-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .standard-filter-grid,
+  .users-filters.standard-filter-grid,
+  .filters.standard-filter-grid,
+  #filterForm.standard-filter-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.standard-filter-grid .filter-control { display: grid; gap: 6px; min-width: 0; color: #64748b; font-size: 12px; font-weight: 700; }
+.standard-filter-grid .filter-control input,
+.standard-filter-grid .filter-control select { width: 100%; min-width: 0; }
+
+/* Compact search action embedded at the end of each search field. */
+.search-input-wrap { position: relative; display: block; width: 100%; min-width: 0; }
+.search-input-wrap > input { width: 100%; padding-right: 48px !important; }
+.search-input-wrap > .search-icon-button {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  place-items: center;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 8px;
+  background: #e8f8fa;
+  color: #0c8791;
+  transition: background .16s ease, color .16s ease, transform .16s ease;
+}
+.search-input-wrap > .search-icon-button:hover { background: #cceff2; color: #075d66; }
+.search-input-wrap > .search-icon-button:active { transform: translateY(-50%) scale(.96); }
+.search-input-wrap > .search-icon-button:focus-visible { outline: 3px solid rgba(22,184,198,.28); outline-offset: 1px; }
+.standard-filter-grid > #po-clear,
+.standard-filter-grid > #supplier-clear,
+.standard-filter-grid > [data-clear-inventory-filters] { justify-self: start; }

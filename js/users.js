@@ -457,6 +457,7 @@ $("#user-search").addEventListener("input", () => {
 });
 $("#user-role").addEventListener("change", () => loadUsers(1));
 $("#user-status").addEventListener("change", () => loadUsers(1));
+$("#user-search-button")?.addEventListener("click", () => loadUsers(1));
 
 // Add button
 $("#add-user").addEventListener("click", () => openUserForm());

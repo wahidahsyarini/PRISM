@@ -49,10 +49,10 @@ function safe($value) {
 
     <!-- PRISM Stylesheets -->
     <link rel="stylesheet"
-          href="/prism_prototype/PRISM_PROTOTYPE/css/style.css">
+          href="/prism_prototype/PRISM_PROTOTYPE/css/style.css?v=<?= filemtime(__DIR__ . '/../../css/style.css') ?>">
 
     <link rel="stylesheet"
-          href="/prism_prototype/PRISM_PROTOTYPE/css/users.css">
+          href="/prism_prototype/PRISM_PROTOTYPE/css/users.css?v=<?= filemtime(__DIR__ . '/../../css/users.css') ?>">
 
     <link rel="stylesheet" href="/prism_prototype/PRISM_PROTOTYPE/css/navigation.css?v=<?= filemtime(__DIR__ . '/../../css/navigation.css') ?>">
 
@@ -220,17 +220,23 @@ function safe($value) {
             <div class="users-toolbar">
 
                 <!-- Search and Filters -->
-                <div class="users-filters">
+                <div class="users-filters standard-filter-grid">
 
                     <!-- Search User -->
+                    <label class="filter-control">Search
+                    <span class="search-input-wrap">
                     <input
                         id="user-search"
                         class="field"
                         type="search"
                         placeholder="Search name, username or email"
                     >
+                    <button id="user-search-button" class="search-icon-button" type="button" aria-label="Search users" title="Search"><i data-lucide="search" width="16"></i></button>
+                    </span>
+                    </label>
 
                     <!-- Role Filter -->
+                    <label class="filter-control">Role
                     <select id="user-role"
                             class="field">
 
@@ -251,8 +257,10 @@ function safe($value) {
                         </option>
 
                     </select>
+                    </label>
 
                     <!-- Status Filter -->
+                    <label class="filter-control">Status
                     <select id="user-status"
                             class="field">
 
@@ -269,6 +277,7 @@ function safe($value) {
                         </option>
 
                     </select>
+                    </label>
 
                 </div>
 
@@ -280,7 +289,7 @@ function safe($value) {
                     <i data-lucide="user-plus"
                        width="17"></i>
 
-                    Add User
+                    <span class="toolbar-action-label">Add User</span>
 
                 </button>
 

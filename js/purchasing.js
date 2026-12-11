@@ -191,6 +191,7 @@
 
   $('#supplier-search')?.addEventListener('input', applySupplierFilter);
   $('#supplier-status-filter')?.addEventListener('change', applySupplierFilter);
+  $('#supplier-search-button')?.addEventListener('click', applySupplierFilter);
   $('#supplier-clear')?.addEventListener('click', () => {
     if ($('#supplier-search')) $('#supplier-search').value = '';
     if ($('#supplier-status-filter')) $('#supplier-status-filter').value = '';
@@ -299,6 +300,7 @@
   }
   $('#po-search')?.addEventListener('input', applyPOFilter);
   $('#po-status-filter')?.addEventListener('change', applyPOFilter);
+  $('#po-search-button')?.addEventListener('click', applyPOFilter);
   $('#po-clear')?.addEventListener('click', () => {
     if ($('#po-search')) $('#po-search').value = '';
     if ($('#po-status-filter')) $('#po-status-filter').value = '';

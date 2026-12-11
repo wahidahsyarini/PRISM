@@ -352,7 +352,7 @@ $columnCount = $pageRole === 'admin' ? 10 : ($pageRole === 'technician' ? 6 : 7)
 
     <!-- PRISM base stylesheet -->
     <link rel="stylesheet"
-          href="<?= $base ?>/css/style.css">
+          href="<?= $base ?>/css/style.css?v=<?= filemtime(__DIR__ . '/../../css/style.css') ?>">
 
     <!-- Inventory-only styles (modals, pills, stat cards) -->
     <link rel="stylesheet"
@@ -360,7 +360,7 @@ $columnCount = $pageRole === 'admin' ? 10 : ($pageRole === 'technician' ? 6 : 7)
 
     <!-- Users stylesheet loads LAST so layout, fonts and table match the Users page -->
     <link rel="stylesheet"
-          href="<?= $base ?>/css/users.css">
+          href="<?= $base ?>/css/users.css?v=<?= filemtime(__DIR__ . '/../../css/users.css') ?>">
 
     <link rel="stylesheet" href="<?= $base ?>/css/navigation.css?v=<?= filemtime(__DIR__ . '/../../css/navigation.css') ?>">
 
@@ -585,9 +585,11 @@ $columnCount = $pageRole === 'admin' ? 10 : ($pageRole === 'technician' ? 6 : 7)
             <div class="users-toolbar">
 
                 <!-- Search and Filters -->
-                <form class="users-filters" data-inventory-filters>
+                <form id="admin-inventory-filters" class="users-filters standard-filter-grid" data-inventory-filters>
 
                     <!-- Search Part -->
+                    <label class="filter-control">Search
+                    <span class="search-input-wrap">
                     <input
                         name="q"
                         class="field"
@@ -596,8 +598,12 @@ $columnCount = $pageRole === 'admin' ? 10 : ($pageRole === 'technician' ? 6 : 7)
                         placeholder="Search part, SKU, brand or device"
                         aria-label="Search inventory"
                     >
+                    <button class="search-icon-button" type="submit" aria-label="Search inventory" title="Search"><i data-lucide="search" width="16"></i></button>
+                    </span>
+                    </label>
 
                     <!-- Category Filter -->
+                    <label class="filter-control">Category
                     <select name="category"
                             class="field"
                             aria-label="Filter by category"
@@ -614,8 +620,10 @@ $columnCount = $pageRole === 'admin' ? 10 : ($pageRole === 'technician' ? 6 : 7)
                         <?php endforeach; ?>
 
                     </select>
+                    </label>
 
                     <!-- Stock Filter -->
+                    <label class="filter-control">Stock status
                     <select name="stock"
                             class="field"
                             aria-label="Filter by stock status"
@@ -627,6 +635,7 @@ $columnCount = $pageRole === 'admin' ? 10 : ($pageRole === 'technician' ? 6 : 7)
                         <option value="out" <?= $stockFilter === 'out' ? 'selected' : '' ?>>Out of stock</option>
 
                     </select>
+                    </label>
 
                     <?php if ($search !== '' || $categoryFilter !== '' || $stockFilter !== ''): ?>
                     <button class="btn secondary" type="button" data-clear-inventory-filters>Clear</button>
@@ -635,15 +644,9 @@ $columnCount = $pageRole === 'admin' ? 10 : ($pageRole === 'technician' ? 6 : 7)
                 </form>
 
                 <?php if ($pageRole === 'admin'): ?>
-                <!-- Add Part Button -->
-                <a class="btn primary"
-                   href="?action=new">
-
-                    <i data-lucide="package-plus"
-                       width="17"></i>
-
-                    Add Part
-
+                <a class="btn primary" href="?action=new">
+                    <i data-lucide="package-plus" width="17"></i>
+                    <span class="toolbar-action-label">Add Part</span>
                 </a>
                 <?php endif; ?>
 

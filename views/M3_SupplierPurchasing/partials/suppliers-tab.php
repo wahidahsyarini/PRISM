@@ -12,13 +12,20 @@
         <?php endif; ?>
     </div>
 
-    <div class="filters">
-        <input type="text" class="input" id="supplier-search" placeholder="Search supplier name or ID">
+    <div class="filters standard-filter-grid">
+        <label class="filter-control">Search
+            <span class="search-input-wrap">
+            <input type="text" class="input" id="supplier-search" placeholder="Search supplier name or ID">
+            <button class="search-icon-button" type="button" id="supplier-search-button" aria-label="Search suppliers" title="Search"><i data-lucide="search" width="16"></i></button>
+            </span>
+        </label>
+        <label class="filter-control">Status
         <select class="input" id="supplier-status-filter">
             <option value="">All statuses</option>
             <option value="Active">Active</option>
             <option value="Inactive">Inactive</option>
         </select>
+        </label>
         <button class="btn ghost" type="button" id="supplier-clear">Clear</button>
     </div>
 

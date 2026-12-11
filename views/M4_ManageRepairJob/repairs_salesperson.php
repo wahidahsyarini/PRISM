@@ -174,8 +174,8 @@ unset($_SESSION['flash']);
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Repairs - PRISM</title>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../../css/style.css">
-    <link rel="stylesheet" href="../../css/repair-job.css">
+    <link rel="stylesheet" href="../../css/style.css?v=<?= filemtime(__DIR__ . '/../../css/style.css') ?>">
+    <link rel="stylesheet" href="../../css/repair-job.css?v=<?= filemtime(__DIR__ . '/../../css/repair-job.css') ?>">
     <link rel="stylesheet" href="../../css/navigation.css?v=<?= filemtime(__DIR__ . '/../../css/navigation.css') ?>">
     <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js"></script>
 </head>
@@ -197,9 +197,10 @@ unset($_SESSION['flash']);
         <?php endif; ?>
 
         <div class="card">
-            <form method="get" id="filterForm" class="grid-form" style="margin-bottom:14px">
+            <div class="repair-filter-toolbar">
+            <form method="get" id="filterForm" class="grid-form standard-filter-grid" style="margin-bottom:14px">
                 <label>Search
-                    <input class="input" id="fSearch" name="q" value="<?= h($f['q']) ?>" autocomplete="off" placeholder="Job ID, customer, phone number, model or IMEI">
+                    <span class="search-input-wrap"><input class="input" id="fSearch" name="q" value="<?= h($f['q']) ?>" autocomplete="off" placeholder="Job ID, customer, phone number, model or IMEI"><button class="search-icon-button" type="submit" aria-label="Search repair jobs" title="Search"><i data-lucide="search" width="16"></i></button></span>
                 </label>
                 <label>Technician
                     <select class="input" name="tech">
@@ -217,10 +218,9 @@ unset($_SESSION['flash']);
                         <?php endforeach; ?>
                     </select>
                 </label>
-                <div class="form-end row-actions">
-                    <button type="button" class="btn" onclick="openAdd()">+ Add Repair Job</button>
-                </div>
             </form>
+                <button type="button" class="btn primary repair-add-action" onclick="openAdd()"><i data-lucide="plus" width="16"></i> Add Repair Job</button>
+            </div>
 
             <div class="table-wrap">
                 <table>

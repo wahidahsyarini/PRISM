@@ -44,7 +44,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    form.addEventListener('submit', event => event.preventDefault());
+    form.addEventListener('submit', event => {
+        event.preventDefault();
+        filterRows();
+    });
     form.addEventListener('input', filterRows);
     form.addEventListener('change', filterRows);
     form.querySelector('[data-clear-inventory-filters]')?.addEventListener('click', () => {
