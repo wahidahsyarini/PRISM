@@ -703,22 +703,6 @@ body {
   font-size: 11px;
 }
 
-.inv-confirm-skip {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 16px;
-  color: #475569;
-  font-size: 11px;
-  cursor: pointer;
-}
-
-.inv-confirm-skip input {
-  width: 14px;
-  height: 14px;
-  accent-color: var(--inv-cyan);
-}
-
 .inv-confirm-actions {
   justify-content: flex-end;
   margin-top: 0;

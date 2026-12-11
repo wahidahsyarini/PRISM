@@ -39,7 +39,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (message) {
                 message.textContent = rows.length === 0
                     ? 'No parts have been added yet.'
-                    : 'No matching parts found.';
+                    : 'No parts found. Try changing your search or filters.';
             }
         }
     };

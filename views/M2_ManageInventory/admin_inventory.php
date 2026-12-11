@@ -947,9 +947,6 @@ $columnCount = $pageRole === 'admin' ? 10 : ($pageRole === 'technician' ? 6 : 7)
         <span class="inv-confirm-icon" aria-hidden="true">?</span>
         <h2 id="inventoryConfirmTitle">Save changes</h2>
         <p id="inventoryConfirmText">Are you sure you want to save your changes?</p>
-        <label class="inv-confirm-skip">
-            <input type="checkbox" id="inventoryConfirmSkip">Do not show anymore
-        </label>
         <div class="inv-confirm-actions">
             <button class="btn ghost" type="button" onclick="cancelInventoryConfirmation()">Cancel</button>
             <button class="btn primary" type="button" data-confirm-action onclick="approveInventoryConfirmation()">Confirm</button>

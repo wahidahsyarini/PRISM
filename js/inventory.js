@@ -18,8 +18,6 @@
 /* ---------- Confirmation dialog (formerly inline script in the PHP page) ---------- */
 let pendingInventoryForm = null;
 let pendingInventoryAction = 'save';
-const INV_SKIP_PREFIX = 'prism_inventory_skip_v7_'; // v7 resets any old "do not show anymore" choices
-
 const INV_PROMPTS = {
     delete:  ['Delete part', 'Are you sure you want to delete this part? This action cannot be undone.'],
     edit:    ['Save part',   'Are you sure you want to save this edited part?'],
@@ -46,7 +44,6 @@ function displayInventoryConfirmation(form, action) {
     pendingInventoryAction = action;
     document.getElementById('inventoryConfirmTitle').textContent = prompt[0];
     document.getElementById('inventoryConfirmText').textContent = prompt[1];
-    document.getElementById('inventoryConfirmSkip').checked = false;
     /* Move to <body> and force top layer so no parent stacking context or other CSS can hide it behind the form modal. */
     if (dialog.parentElement !== document.body) document.body.appendChild(dialog);
     dialog.style.setProperty('z-index', '2147483000', 'important');
@@ -58,10 +55,6 @@ function displayInventoryConfirmation(form, action) {
 /* Save / Edit / Add stock buttons */
 function requestInventoryConfirmation(form, action) {
     if (!form.reportValidity()) return;
-    if (localStorage.getItem(INV_SKIP_PREFIX + action) === 'true') {
-        submitInventoryForm(form);
-        return;
-    }
     displayInventoryConfirmation(form, action);
 }
 
@@ -72,7 +65,6 @@ function showInventoryConfirmation(event, action) {
         delete form.dataset.inventoryConfirmed;
         return true;
     }
-    if (localStorage.getItem(INV_SKIP_PREFIX + action) === 'true') return true;
     event.preventDefault();
     displayInventoryConfirmation(form, action);
     return false;
@@ -88,9 +80,6 @@ function approveInventoryConfirmation() {
     if (!pendingInventoryForm) return;
     const form = pendingInventoryForm;
     const action = pendingInventoryAction;
-    if (document.getElementById('inventoryConfirmSkip').checked) {
-        localStorage.setItem(INV_SKIP_PREFIX + action, 'true');
-    }
     pendingInventoryForm = null;
     inventoryDialog().hidden = true;
 
