@@ -99,14 +99,20 @@
 
   function renderSupplierOptions() {
     const sel = $('#po-supplier');
-    if (!sel) return;
+    if (!sel) {
+        console.log("ERROR: #po-supplier not found");
+        return;
+    }
     
-    // Show ALL suppliers for now so we can test
     let html = `<option value="">— Choose supplier —</option>`;
+    
+    // We removed the esc() function here to prevent silent crashes
     suppliers.forEach(s => {
-        html += `<option value="${s.id}">${esc(s.code + ' — ' + s.name)}</option>`;
+        html += `<option value="${s.id}">${s.code} — ${s.name}</option>`;
     });
+    
     sel.innerHTML = html;
+    console.log("Supplier dropdown HTML:", html);
   }
 
   const supModal = $('#supplier-modal');
@@ -316,11 +322,12 @@
     let html = `<option value="" data-price="0">— Choose part —</option>`;
     
     if (parts && parts.length > 0) {
+        // We removed the esc() function here too
         parts.forEach(p => {
-            html += `<option value="${p.parts_id}" data-price="${p.parts_price}">${esc((p.sku || '') + ' — ' + (p.parts_name || ''))}</option>`;
+            html += `<option value="${p.parts_id}" data-price="${p.parts_price}">${p.sku} — ${p.parts_name}</option>`;
         });
     } else {
-        html = `<option value="">No parts found</option>`;
+        html = `<option value="">No parts loaded</option>`;
     }
     
     sel.innerHTML = html;
@@ -337,6 +344,7 @@
     
     refreshRemoveButtons();
     recalcTotal();
+    console.log("Parts dropdown HTML:", html);
   }
 
   function refreshRemoveButtons() {
