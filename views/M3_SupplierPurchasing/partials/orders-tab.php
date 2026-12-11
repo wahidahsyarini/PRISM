@@ -12,15 +12,18 @@
         <?php endif; ?>
     </div>
 
-    <div class="filters">
-        <input type="text" class="input" id="po-search" placeholder="Search PO number or supplier">
-        <select class="input" id="po-status-filter">
+    <!-- FIXED FILTER BAR LAYOUT -->
+    <div class="filters" style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding: 15px 20px; border-bottom: 1px solid #e2e8f0;">
+        <input type="text" class="input" id="po-search" placeholder="Search PO number or supplier" style="flex:1; min-width:200px; margin:0;">
+        
+        <select class="input" id="po-status-filter" style="width:160px; margin:0;">
             <option value="">All statuses</option>
             <option value="Pending">Pending</option>
             <option value="Received">Received</option>
             <option value="Cancelled">Cancelled</option>
         </select>
-        <button class="btn ghost" type="button" id="po-clear">Clear</button>
+        
+        <button class="btn ghost" type="button" id="po-clear" style="margin:0;">Clear</button>
     </div>
 
     <div class="table-wrap">
