@@ -34,7 +34,6 @@
     if (opts.method === 'POST' && csrf) headers['X-CSRF-Token'] = csrf;
     const res = await fetch(url, { ...opts, headers, credentials: 'same-origin' });
     const data = await res.json().catch(() => ({ success: false, message: 'Invalid server response.' }));
-    if (!res.ok && !data.message) data.message = 'Request failed (' + res.status + ')';
     return data;
   }
 
@@ -97,11 +96,11 @@
     });
   }
 
-      function renderSupplierOptions() {
+  function renderSupplierOptions() {
     const sel = $('#po-supplier');
     if (!sel) return;
     
-    // Ensure we check lowercase 'active' to match your database
+    // Filter ONLY active suppliers (case-insensitive)
     const active = suppliers.filter(s => String(s.status).toLowerCase() === 'active');
     const current = sel.value;
     
@@ -194,19 +193,17 @@
   });
 
   // ---------- PURCHASE ORDERS ----------
-    async function loadParts() {
+  async function loadParts() {
     try {
       const res = await fetch(API_PARTS, { credentials: 'same-origin' });
       if (!res.ok) throw new Error('Network error');
       const data = await res.json();
-      
-      // Check if the data has an items array
       if (data && data.success && Array.isArray(data.items)) {
           parts = data.items;
       } else {
           parts = [];
       }
-      console.log("Parts successfully loaded into JS:", parts);
+      console.log("Parts loaded:", parts);
     } catch (err) {
       console.error("Failed to load parts:", err);
       parts = [];
@@ -295,7 +292,6 @@
     const row = node.querySelector('.po-item-row');
     const sel = row.querySelector('.po-item-part');
     
-    // Build the options
     sel.innerHTML = `<option value="" data-price="0">— Choose part —</option>` +
       (parts.length > 0
         ? parts.map(p => `<option value="${p.parts_id}" data-price="${p.parts_price}">${esc((p.sku || '') + ' — ' + (p.parts_name || ''))}</option>`).join('')
@@ -304,13 +300,10 @@
     if (preselect) sel.value = String(preselect);
     row.querySelector('.po-item-qty').value = qty;
     poList.appendChild(node);
-    
     if (window.lucide) lucide.createIcons();
-    
     row.querySelector('.js-remove-po-item').addEventListener('click', () => { row.remove(); refreshRemoveButtons(); recalcTotal(); });
     sel.addEventListener('change', recalcTotal);
     row.querySelector('.po-item-qty').addEventListener('input', recalcTotal);
-    
     refreshRemoveButtons();
     recalcTotal();
   }
@@ -324,11 +317,9 @@
     });
   }
 
-    async function openPoModal(mode, id = null) {
+  async function openPoModal(mode, id = null) {
     if (!poModal) return;
-    
-    // Force it to reload parts every time the modal opens
-    parts = []; 
+    parts = []; // Force reload
     await loadParts(); 
     
     $('#po-form-error').textContent = '';
@@ -382,10 +373,11 @@
       const data = await api(API_POS, { method: 'POST', body: { action: 'receive', id: receive.dataset.id } });
       toast(data.message || 'Done', data.success ? 'ok' : 'err');
       if (data.success) loadPOs();
+      return;
     }
   });
 
-    poForm?.addEventListener('submit', async (e) => {
+  poForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const id = $('#po-id').value;
     const supplierId = parseInt($('#po-supplier').value, 10) || 0;
@@ -405,7 +397,6 @@
       return;
     }
     
-    // THIS is what tells the API to update vs create!
     const payload = {
       action: id ? 'update' : 'create',
       id: id || undefined,
@@ -417,21 +408,12 @@
     
     const data = await api(API_POS, { method: 'POST', body: payload });
     if (!data.success) { $('#po-form-error').textContent = data.message || 'Unable to save.'; return; }
-    
     closePo();
     toast(data.message || 'Saved.');
     loadPOs();
   });
 
   [supModal, poModal].forEach(m => m?.addEventListener('click', (e) => { if (e.target === m) m.hidden = true; }));
-
-  $('#signout-side')?.addEventListener('click', async () => {
-    try { await fetch('/SQA_Prism/api/logout.php', { method: 'POST' }); } catch (_) {}
-    window.location.href = '/SQA_Prism/index.php';
-  });
-
-  if ($('#supplier-table')) loadSuppliers();
-  if ($('#po-table')) { loadPOs(); loadParts(); }
 
   // ---------- VIEW PO DETAILS ----------
   const viewPoModal = $('#view-po-modal');
@@ -483,4 +465,11 @@
     }
   });
 
+  $('#signout-side')?.addEventListener('click', async () => {
+    try { await fetch('/SQA_Prism/api/logout.php', { method: 'POST' }); } catch (_) {}
+    window.location.href = '/SQA_Prism/index.php';
+  });
+
+  if ($('#supplier-table')) loadSuppliers();
+  if ($('#po-table')) { loadPOs(); loadParts(); }
 })();
