@@ -179,6 +179,7 @@ unset($_SESSION['flash']);
         #dHistory li.upcoming b, #dHistory li.upcoming span { color: #94a3b8; }
         #dHistory li.current::after, #dHistory li.upcoming::after { background: #e2e8f0; }
     </style>
+    <link rel="stylesheet" href="../../css/workspace-polish.css?v=<?= filemtime(__DIR__ . '/../../css/workspace-polish.css') ?>">
 </head>
 <body class="role-admin">
 <div class="shell">

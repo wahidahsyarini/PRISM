@@ -1,0 +1,251 @@
+/* Shared visual refresh for authenticated PRISM workspace pages. */
+.shell {
+  background: #f3f6fb;
+}
+
+.shell > .side {
+  position: sticky;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(34, 197, 205, .18), transparent 34%),
+    radial-gradient(ellipse at 100% 90%, rgba(61, 92, 132, .18), transparent 38%),
+    linear-gradient(165deg, #111c2c 0%, #0d1725 58%, #0a1421 100%);
+  border-right: 1px solid rgba(255,255,255,.06);
+  box-shadow: 10px 0 34px rgba(15, 23, 42, .06);
+}
+
+.shell > .side::after {
+  position: absolute;
+  z-index: -1;
+  right: -76px;
+  bottom: 70px;
+  width: 220px;
+  height: 220px;
+  border: 1px solid rgba(86, 205, 211, .09);
+  border-radius: 50%;
+  box-shadow: 0 0 0 22px rgba(86, 205, 211, .025), 0 0 0 46px rgba(86, 205, 211, .018);
+  content: "";
+  pointer-events: none;
+}
+
+.shell > .side .brand {
+  position: relative;
+  margin-bottom: 38px;
+}
+
+.shell > .side .brand::after {
+  position: absolute;
+  right: 2px;
+  bottom: -18px;
+  left: 2px;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(75, 204, 210, .45), rgba(255,255,255,.03));
+  content: "";
+}
+
+.shell > .side .session {
+  padding: 11px 12px;
+  border: 1px solid rgba(255,255,255,.06);
+  border-radius: 12px;
+  background: rgba(255,255,255,.035);
+}
+
+.shell > .side .nav {
+  border-radius: 11px;
+}
+
+.shell > .side .nav:hover {
+  transform: translateX(2px);
+}
+
+.shell > .side .nav.active,
+.shell > .side .nav[aria-current="page"] {
+  background: linear-gradient(100deg, rgba(35, 190, 198, .19), rgba(35, 190, 198, .07));
+  border-color: rgba(90, 222, 224, .14);
+  box-shadow: inset 3px 0 #39c7ce, 0 7px 22px rgba(2, 12, 24, .15);
+}
+
+.shell > .main {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 96% 2%, rgba(43, 190, 199, .09), transparent 300px),
+    radial-gradient(ellipse at 0% 45%, rgba(108, 129, 180, .045), transparent 380px),
+    #f3f6fb;
+}
+
+.shell > .main::after {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  width: min(42vw, 560px);
+  height: 300px;
+  background-image: radial-gradient(rgba(67, 124, 150, .15) .75px, transparent .75px);
+  background-size: 17px 17px;
+  mask-image: linear-gradient(135deg, transparent 18%, #000 100%);
+  content: "";
+  opacity: .35;
+  pointer-events: none;
+}
+
+.shell > .main > .top {
+  position: relative;
+  padding: 3px 0 20px;
+  margin-bottom: 23px;
+  border-bottom: 1px solid rgba(148, 163, 184, .22);
+}
+
+.shell > .main > .top .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid rgba(27, 176, 187, .14);
+  border-radius: 999px;
+  background: rgba(230, 249, 250, .8);
+  color: #16818a;
+  font-size: 9px;
+  letter-spacing: .16em;
+}
+
+.shell > .main > .top .eyebrow::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #20b9c3;
+  box-shadow: 0 0 0 3px rgba(32, 185, 195, .12);
+  content: "";
+}
+
+.shell > .main > .top h1 {
+  margin-top: 8px !important;
+  color: #111d2d;
+  font-size: clamp(25px, 2.2vw, 34px);
+  font-weight: 750;
+  letter-spacing: -.055em;
+  line-height: 1.08;
+}
+
+.shell > .main > .top h1::after {
+  display: block;
+  width: 34px;
+  height: 3px;
+  margin-top: 10px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #1cb8c3, #87e0dc);
+  content: "";
+}
+
+.shell > .main .summary-grid {
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.shell > .main .summary-card,
+.shell > .main .stats .stat-card {
+  position: relative;
+  overflow: hidden;
+  border-color: rgba(218, 226, 236, .95);
+  border-radius: 16px;
+  background: linear-gradient(145deg, #fff 0%, #fff 72%, #f7fbfc 100%);
+  box-shadow: 0 8px 22px rgba(25, 44, 72, .045);
+  transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+.shell > .main .summary-card::after,
+.shell > .main .stats .stat-card::after {
+  position: absolute;
+  top: -34px;
+  right: -28px;
+  width: 105px;
+  height: 105px;
+  border: 1px solid rgba(91, 177, 190, .08);
+  border-radius: 50%;
+  box-shadow: 0 0 0 15px rgba(91, 177, 190, .025);
+  content: "";
+  pointer-events: none;
+}
+
+.shell > .main .summary-card:hover,
+.shell > .main .stats .stat-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(39, 177, 189, .28);
+  box-shadow: 0 14px 30px rgba(25, 44, 72, .085);
+}
+
+.shell > .main .summary-icon,
+.shell > .main .stat-icon {
+  position: relative;
+  z-index: 1;
+  border-radius: 12px;
+}
+
+.shell > .main .card:not(.metric),
+.shell > .main .users-panel {
+  border-color: rgba(218, 226, 236, .94);
+  border-radius: 16px;
+  box-shadow: 0 9px 26px rgba(25, 44, 72, .045);
+}
+
+.shell > .main .users-panel:hover,
+.shell > .main > .card:hover {
+  border-color: rgba(39, 177, 189, .19);
+  box-shadow: 0 13px 32px rgba(25, 44, 72, .065);
+}
+
+.shell > .main .table-wrap {
+  border-radius: 11px;
+}
+
+.shell > .main table thead th {
+  color: #718198;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .08em;
+}
+
+.shell > .main table tbody tr {
+  transition: background-color .14s ease;
+}
+
+.shell > .main table tbody tr:hover td {
+  background: rgba(233, 247, 249, .48);
+}
+
+.shell > .main .tabs {
+  gap: 7px;
+  border-bottom-color: rgba(148, 163, 184, .24);
+}
+
+.shell > .main .tabs .tab {
+  position: relative;
+  padding: 11px 15px;
+  border-radius: 10px 10px 0 0;
+  transition: color .16s ease, background .16s ease;
+}
+
+.shell > .main .tabs .tab:hover { background: rgba(255,255,255,.7); }
+.shell > .main .tabs .tab.active { background: rgba(255,255,255,.85); }
+
+/* Keep every module's filter row at the same compact width. */
+.shell > .main .standard-filter-grid {
+  width: min(100%, 760px);
+  max-width: 760px;
+  flex: 0 1 760px;
+}
+
+@media (max-width: 720px) {
+  .shell > .main { padding-top: 22px; }
+  .shell > .main > .top { margin-bottom: 18px; }
+  .shell > .main .summary-grid { gap: 10px; }
+  .shell > .main .standard-filter-grid { width: 100%; max-width: 100%; flex-basis: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell > .side .nav,
+  .shell > .main .summary-card,
+  .shell > .main .stats .stat-card,
+  .shell > .main table tbody tr { transition: none; }
+}

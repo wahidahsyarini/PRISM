@@ -206,6 +206,7 @@ unset($_SESSION['flash']);
     <link rel="stylesheet" href="../../css/style.css?v=<?= filemtime(__DIR__ . '/../../css/style.css') ?>">
     <link rel="stylesheet" href="../../css/repair-job.css?v=<?= filemtime(__DIR__ . '/../../css/repair-job.css') ?>">
     <link rel="stylesheet" href="../../css/navigation.css?v=<?= filemtime(__DIR__ . '/../../css/navigation.css') ?>">
+    <link rel="stylesheet" href="../../css/workspace-polish.css?v=<?= filemtime(__DIR__ . '/../../css/workspace-polish.css') ?>">
     <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js"></script>
 </head>
 <body class="role-technician">

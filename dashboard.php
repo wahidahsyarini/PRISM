@@ -40,6 +40,7 @@ $jsVersion = filemtime(__DIR__ . '/js/dashboard.js');
           href="css/style.css?v=<?= $cssVersion ?>">
 
     <link rel="stylesheet" href="css/navigation.css?v=<?= filemtime(__DIR__ . '/css/navigation.css') ?>">
+    <link rel="stylesheet" href="css/workspace-polish.css?v=<?= filemtime(__DIR__ . '/css/workspace-polish.css') ?>">
 
     <!-- Lucide Icons -->
     <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js"></script>

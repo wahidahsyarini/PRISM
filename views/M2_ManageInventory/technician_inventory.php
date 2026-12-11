@@ -136,7 +136,7 @@ $columnCount = 5;
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 
-    <link rel="stylesheet" href="<?= $base ?>/css/style.css">
+    <link rel="stylesheet" href="<?= $base ?>/css/style.css?v=<?= filemtime(__DIR__ . '/../../css/style.css') ?>">
     <link rel="stylesheet" href="<?= $base ?>/css/inventory.css?v=<?= filemtime(__DIR__ . '/../../css/inventory.css') ?>">
     <!-- Users stylesheet loads LAST so layout, fonts and table match the Users page -->
     <link rel="stylesheet" href="<?= $base ?>/css/users.css">
@@ -157,6 +157,7 @@ $columnCount = 5;
         }
     </style>
 
+    <link rel="stylesheet" href="<?= $base ?>/css/workspace-polish.css?v=<?= filemtime(__DIR__ . '/../../css/workspace-polish.css') ?>">
     <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js"></script>
 </head>
 

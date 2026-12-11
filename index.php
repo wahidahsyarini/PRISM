@@ -30,9 +30,9 @@
 
     <aside class="login-story" aria-label="PRISM workspace introduction">
       <div class="story-copy">
-        <span class="story-kicker"><i></i> PHONE REPAIR, IN FOCUS</span>
-        <h2>Make every<br>repair <em>count.</em></h2>
-        <p>Parts, people, and repairs. One clear view of the work that keeps your shop moving.</p>
+        <span class="story-kicker"><i></i> INVENTORY, IN FOCUS</span>
+        <h2>Every part.<br><em>In control.</em></h2>
+        <p>Track stock, spot low parts early, and keep your repair shop ready for every job.</p>
       </div>
       <div class="story-visual" aria-hidden="true">
         <div class="visual-ring ring-a"></div><div class="visual-ring ring-b"></div>
@@ -41,7 +41,7 @@
         <div class="visual-chip chip-repair"><span class="chip-icon">⌁</span><span><b>REPAIR FLOW</b><small>Work moving forward</small></span><i></i></div>
         <span class="visual-star star-a">✳</span><span class="visual-star star-b">✦</span>
       </div>
-      <div class="story-footer"><span>BUILT FOR THE PEOPLE WHO FIX IT</span><span>01 <i></i> 03</span></div>
+      <div class="story-footer"><span>BUILT FOR THE PEOPLE WHO FIX IT</span></div>
     </aside>
 
     <main

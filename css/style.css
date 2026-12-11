@@ -245,6 +245,7 @@ select.field,select.input { cursor:pointer; }
   align-items: end;
   gap: 12px;
   width: 100%;
+  max-width: 760px;
 }
 .standard-filter-grid > label { min-width: 0; }
 .standard-filter-grid > label input,

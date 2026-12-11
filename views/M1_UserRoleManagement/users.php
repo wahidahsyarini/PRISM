@@ -55,6 +55,7 @@ function safe($value) {
           href="/prism_prototype/PRISM_PROTOTYPE/css/users.css?v=<?= filemtime(__DIR__ . '/../../css/users.css') ?>">
 
     <link rel="stylesheet" href="/prism_prototype/PRISM_PROTOTYPE/css/navigation.css?v=<?= filemtime(__DIR__ . '/../../css/navigation.css') ?>">
+    <link rel="stylesheet" href="/prism_prototype/PRISM_PROTOTYPE/css/workspace-polish.css?v=<?= filemtime(__DIR__ . '/../../css/workspace-polish.css') ?>">
 
     <!-- Lucide Icons -->
     <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js"></script>
