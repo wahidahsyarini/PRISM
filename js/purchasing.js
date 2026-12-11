@@ -12,9 +12,9 @@
   const fmtRM   = (n) => 'RM ' + Number(n || 0).toFixed(2);
   const fmtDate = (d) => d ? new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' }) : '—';
 
-  const API_SUPPLIERS = '../../api/suppliers.php';
-  const API_POS       = '../../api/purchase-orders.php';
-  const API_PARTS     = '../../api/parts-list.php';
+  const API_SUPPLIERS = '/SQA_Prism/api/suppliers.php';
+  const API_POS       = '/SQA_Prism/api/purchase-orders.php';
+  const API_PARTS     = '/SQA_Prism/api/parts-list.php';
 
   const toast = (msg, type = 'ok') => {
     const root = $('#toast-root') || document.body;
@@ -392,8 +392,8 @@
   [supModal, poModal].forEach(m => m?.addEventListener('click', (e) => { if (e.target === m) m.hidden = true; }));
 
   $('#signout-side')?.addEventListener('click', async () => {
-    try { await fetch('../../api/logout.php', { method: 'POST' }); } catch (_) {}
-    window.location.href = '../../index.php';
+    try { await fetch('/SQA_Prism/api/logout.php', { method: 'POST' }); } catch (_) {}
+    window.location.href = '/SQA_Prism/index.php';
   });
 
   if ($('#supplier-table')) loadSuppliers();
