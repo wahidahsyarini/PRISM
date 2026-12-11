@@ -27,7 +27,7 @@
             <option value="Cancelled">Cancelled</option>
         </select>
         </label>
-        <button class="btn ghost" type="button" id="po-clear">Clear</button>
+        <button class="btn ghost filter-clear-button" type="button" id="po-clear">Clear</button>
     </div>
 
     <div class="table-wrap">

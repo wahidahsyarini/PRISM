@@ -26,7 +26,7 @@
             <option value="Inactive">Inactive</option>
         </select>
         </label>
-        <button class="btn ghost" type="button" id="supplier-clear">Clear</button>
+        <button class="btn ghost filter-clear-button" type="button" id="supplier-clear">Clear</button>
     </div>
 
     <div class="table-wrap">

@@ -81,6 +81,15 @@ if ($method === 'GET') {
     $whereSql = $where ? 'WHERE ' . implode(' AND ', $where) : '';
 
     try {
+        $summaryResult = mysqli_query(
+            $link,
+            "SELECT COUNT(*) AS total,
+                    COALESCE(SUM(LOWER(user_status) = 'active'), 0) AS active,
+                    COALESCE(SUM(LOWER(user_status) = 'inactive'), 0) AS inactive
+             FROM users"
+        );
+        $summary = mysqli_fetch_assoc($summaryResult) ?: ['total' => 0, 'active' => 0, 'inactive' => 0];
+
         $stmt = mysqli_prepare($link, "SELECT COUNT(*) AS total FROM users $whereSql");
         if ($types !== '') {
             mysqli_stmt_bind_param($stmt, $types, ...$args);
@@ -115,6 +124,7 @@ if ($method === 'GET') {
             'page' => $page,
             'pages' => $pages,
             'total' => $total,
+            'summary' => $summary,
             'per_page' => $perPage,
             'users' => array_map(function ($user) {
                 $user['user_code'] = sprintf('USR-%04d', $user['id']);

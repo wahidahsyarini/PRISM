@@ -77,6 +77,7 @@ async function loadUsers(page = currentPage) {
     });
     const result = await api(null, "?" + params.toString());
 
+    renderUserSummary(result.summary || {});
     users = result.users || [];
     csrfToken = result.csrf || "";
     currentPage = result.page || 1;
@@ -95,6 +96,18 @@ async function loadUsers(page = currentPage) {
     `;
     feedback(error.message, true);
   }
+}
+
+function renderUserSummary(summary) {
+  const values = {
+    "users-summary-total": summary.total,
+    "users-summary-active": summary.active,
+    "users-summary-inactive": summary.inactive
+  };
+  Object.entries(values).forEach(([id, value]) => {
+    const target = document.getElementById(id);
+    if (target) target.textContent = Number(value || 0).toLocaleString();
+  });
 }
 
 function statusBadge(status) {
@@ -458,6 +471,13 @@ $("#user-search").addEventListener("input", () => {
 $("#user-role").addEventListener("change", () => loadUsers(1));
 $("#user-status").addEventListener("change", () => loadUsers(1));
 $("#user-search-button")?.addEventListener("click", () => loadUsers(1));
+$("#user-clear-filters")?.addEventListener("click", () => {
+  clearTimeout(searchTimer);
+  $("#user-search").value = "";
+  $("#user-role").value = "";
+  $("#user-status").value = "";
+  loadUsers(1);
+});
 
 // Add button
 $("#add-user").addEventListener("click", () => openUserForm());

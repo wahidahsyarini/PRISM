@@ -127,6 +127,7 @@ $me = requireRole('Shop Admin');
 [$rows, $page, $pages, $f] = searchRepairs($link);
 $parts       = partsMap($link, $rows);
 $technicians = run($link, "SELECT user_id, name FROM Users WHERE role = 'technician' ORDER BY name")->get_result()->fetch_all(MYSQLI_ASSOC);
+$repairSummary = run($link, "SELECT COUNT(*) AS total, COALESCE(SUM(repair_status='pending'),0) AS pending, COALESCE(SUM(repair_status='in_progress'),0) AS in_progress FROM repairs")->get_result()->fetch_assoc();
 
 // Activity history per job. This page only reads it: there is no way to edit or delete a log entry.
 $history = [];
@@ -192,6 +193,12 @@ unset($_SESSION['flash']);
             <div class="muted"><?= h($me['name']) ?></div>
         </div>
 
+        <section class="summary-grid" aria-label="Repair summary">
+            <article class="summary-card violet"><span class="summary-icon"><i data-lucide="wrench" width="18"></i></span><span class="summary-label">Total repair jobs</span><strong><?= number_format((int)$repairSummary['total']) ?></strong><small>All jobs in the system</small></article>
+            <article class="summary-card amber"><span class="summary-icon"><i data-lucide="clock-3" width="18"></i></span><span class="summary-label">Pending jobs</span><strong><?= number_format((int)$repairSummary['pending']) ?></strong><small>Awaiting technician work</small></article>
+            <article class="summary-card teal"><span class="summary-icon"><i data-lucide="loader-circle" width="18"></i></span><span class="summary-label">In progress</span><strong><?= number_format((int)$repairSummary['in_progress']) ?></strong><small>Currently being repaired</small></article>
+        </section>
+
         <?php if ($flash): ?>
             <div class="flash <?= $flash[0] === 'ok' ? '' : 'bad' ?>"><?= h($flash[1]) ?></div>
         <?php endif; ?>
@@ -217,6 +224,7 @@ unset($_SESSION['flash']);
                         <?php endforeach; ?>
                     </select>
                 </label>
+                <button class="btn ghost filter-clear-button clear-filters-button" type="button" data-clear-repair-filters>Clear</button>
             </form>
 
             <div class="table-wrap">
@@ -279,6 +287,7 @@ const filterForm = $id('filterForm'), fSearch = $id('fSearch');
 let searchTimer;
 fSearch.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => filterForm.submit(), 400); });
 filterForm.querySelectorAll('select').forEach(s => s.addEventListener('change', () => filterForm.submit()));
+filterForm.querySelector('[data-clear-repair-filters]').addEventListener('click', () => { clearTimeout(searchTimer); fSearch.value = ''; filterForm.querySelectorAll('select').forEach(s => s.value = ''); filterForm.requestSubmit(); });
 if (fSearch.value) { fSearch.focus(); fSearch.setSelectionRange(fSearch.value.length, fSearch.value.length); }
 
 /* ----- Details popup ----- */

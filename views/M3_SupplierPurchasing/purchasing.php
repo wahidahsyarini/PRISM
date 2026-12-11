@@ -66,13 +66,14 @@ $jsVer  = @filemtime(__DIR__ . '/../../js/purchasing.js') ?: time();
     <main class="main">
         <header class="top">
             <div>
-                
+                <p class="eyebrow"><?= htmlspecialchars(strtoupper((string)$_SESSION['role']), ENT_QUOTES) ?> ACCESS</p>
                 <h1 class="text-3xl font-bold mt-1">Purchasing</h1>
             </div>
-            <div class="flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-slate-200">
-                <span class="rounded-full bg-slate-800 text-white w-6 h-6 inline-flex items-center justify-center text-xs"><?= htmlspecialchars($initials) ?></span>
-                <span class="text-sm font-semibold"><?= htmlspecialchars($displayName) ?></span>
-            </div>
+            <button id="profile-button" class="btn secondary profile-chip purchasing-profile" type="button" aria-label="Open profile menu">
+                <span id="avatar" class="purchasing-avatar"><?= htmlspecialchars($initials, ENT_QUOTES) ?></span>
+                <span id="profile-name"><?= htmlspecialchars($displayName, ENT_QUOTES) ?></span>
+                <i data-lucide="chevron-down" width="15"></i>
+            </button>
         </header>
 
         <div id="page-flash"></div>
@@ -85,6 +86,20 @@ $jsVer  = @filemtime(__DIR__ . '/../../js/purchasing.js') ?: time();
         </div>
 
         <?php if ($tab === 'suppliers'): ?>
+        <section class="summary-grid" aria-label="Supplier summary">
+            <article class="summary-card violet"><span class="summary-icon"><i data-lucide="building-2" width="18"></i></span><span class="summary-label">Total suppliers</span><strong id="purchasing-summary-total">—</strong><small>Suppliers in the directory</small></article>
+            <article class="summary-card teal"><span class="summary-icon"><i data-lucide="badge-check" width="18"></i></span><span class="summary-label">Active suppliers</span><strong id="purchasing-summary-primary">—</strong><small>Approved for purchasing</small></article>
+            <article class="summary-card amber"><span class="summary-icon"><i data-lucide="pause-circle" width="18"></i></span><span class="summary-label">Inactive suppliers</span><strong id="purchasing-summary-secondary">—</strong><small>Currently not available</small></article>
+        </section>
+        <?php else: ?>
+        <section class="summary-grid" aria-label="Purchase order summary">
+            <article class="summary-card violet"><span class="summary-icon"><i data-lucide="clipboard-list" width="18"></i></span><span class="summary-label">Total purchase orders</span><strong id="purchasing-summary-total">—</strong><small>Orders in the system</small></article>
+            <article class="summary-card amber"><span class="summary-icon"><i data-lucide="clock-3" width="18"></i></span><span class="summary-label">Pending orders</span><strong id="purchasing-summary-primary">—</strong><small>Waiting to be received</small></article>
+            <article class="summary-card teal"><span class="summary-icon"><i data-lucide="package-check" width="18"></i></span><span class="summary-label">Received orders</span><strong id="purchasing-summary-secondary">—</strong><small>Stock received</small></article>
+        </section>
+        <?php endif; ?>
+
+        <?php if ($tab === 'suppliers'): ?>
             <?php include __DIR__ . '/partials/suppliers-tab.php'; ?>
         <?php else: ?>
             <?php include __DIR__ . '/partials/orders-tab.php'; ?>
@@ -95,6 +110,7 @@ $jsVer  = @filemtime(__DIR__ . '/../../js/purchasing.js') ?: time();
 <div id="toast-root" aria-live="polite"></div>
 <script>window.PRISM_ROLE = <?= json_encode($isAdmin ? 'admin' : 'technician') ?>;</script>
 <script src="/prism_prototype/PRISM_PROTOTYPE/js/purchasing.js?v=<?= $jsVer ?>"></script>
+<script src="/prism_prototype/PRISM_PROTOTYPE/js/profile.js?v=<?= filemtime(__DIR__ . '/../../js/profile.js') ?>"></script>
 <script>if (window.lucide) lucide.createIcons();</script>
 </body>
 </html>

@@ -274,9 +274,7 @@ $columnCount = 5;
                     </select>
                     </label>
 
-                    <?php if ($search !== '' || $categoryFilter !== '' || $stockFilter !== ''): ?>
-                    <button class="btn secondary" type="button" data-clear-inventory-filters>Clear</button>
-                    <?php endif; ?>
+                    <button class="btn ghost filter-clear-button" type="button" data-clear-inventory-filters>Clear</button>
 
                 </form>
             </div>

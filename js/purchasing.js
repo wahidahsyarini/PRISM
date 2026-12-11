@@ -24,6 +24,17 @@
     setTimeout(() => t.remove(), 3200);
   };
 
+  function updatePurchasingSummary(total, primary, secondary) {
+    [total, primary, secondary].forEach((value, index) => {
+      const target = document.getElementById([
+        'purchasing-summary-total',
+        'purchasing-summary-primary',
+        'purchasing-summary-secondary'
+      ][index]);
+      if (target) target.textContent = Number(value || 0).toLocaleString();
+    });
+  }
+
   async function api(url, opts = {}) {
     const headers = { 'Accept': 'application/json', ...(opts.headers || {}) };
     if (opts.body && typeof opts.body !== 'string') {
@@ -42,6 +53,8 @@
     if (!data.success) { toast(data.message, 'err'); return; }
     csrf = data.csrf || csrf;
     suppliers = data.suppliers || [];
+    const active = suppliers.filter(s => String(s.status || 'Active').toLowerCase() === 'active').length;
+    if ($('#supplier-table')) updatePurchasingSummary(suppliers.length, active, suppliers.length - active);
     renderSuppliers();
     renderSupplierOptions(); // Call this to fill the PO dropdown
   }
@@ -245,6 +258,9 @@
   function renderPOs(list) {
     const tbody = $('#po-table tbody');
     if (!tbody) return;
+    const pending = list.filter(po => String(po.status || 'Pending').toLowerCase() === 'pending').length;
+    const received = list.filter(po => String(po.status || '').toLowerCase() === 'received').length;
+    updatePurchasingSummary(list.length, pending, received);
     if (!list.length) {
       tbody.innerHTML = `<tr><td class="empty-row" colspan="${isAdmin ? 7 : 6}">No purchase orders yet.</td></tr>`;
       return;

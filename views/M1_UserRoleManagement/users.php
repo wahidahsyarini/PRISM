@@ -212,6 +212,27 @@ function safe($value) {
 
         </header>
 
+        <section class="summary-grid" aria-label="User account summary">
+            <article class="summary-card violet">
+                <span class="summary-icon"><i data-lucide="users" width="18"></i></span>
+                <span class="summary-label">Total users</span>
+                <strong id="users-summary-total">—</strong>
+                <small>Accounts in PRISM</small>
+            </article>
+            <article class="summary-card teal">
+                <span class="summary-icon"><i data-lucide="user-round-check" width="18"></i></span>
+                <span class="summary-label">Active accounts</span>
+                <strong id="users-summary-active">—</strong>
+                <small>Ready to access the workspace</small>
+            </article>
+            <article class="summary-card amber">
+                <span class="summary-icon"><i data-lucide="user-round-x" width="18"></i></span>
+                <span class="summary-label">Inactive accounts</span>
+                <strong id="users-summary-inactive">—</strong>
+                <small>Accounts currently disabled</small>
+            </article>
+        </section>
+
         <!-- ================= USER MANAGEMENT ================= -->
 
         <section class="card users-panel">
@@ -278,6 +299,8 @@ function safe($value) {
 
                     </select>
                     </label>
+
+                    <button id="user-clear-filters" class="btn ghost filter-clear-button clear-filters-button" type="button">Clear</button>
 
                 </div>
 

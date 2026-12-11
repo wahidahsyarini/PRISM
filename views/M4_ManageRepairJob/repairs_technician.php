@@ -190,6 +190,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 [$rows, $page, $pages, $f] = searchRepairs($link, $uid); // my jobs only
 $parts = partsMap($link, $rows);
 $available = run($link, "SELECT * FROM repairs WHERE user_id IS NULL AND repair_status = 'pending' ORDER BY repair_id")->get_result()->fetch_all(MYSQLI_ASSOC);
+$repairSummary = run($link, "SELECT COUNT(*) AS active, COALESCE(SUM(repair_status='in_progress'),0) AS in_progress FROM repairs WHERE user_id=? AND repair_status IN ('pending','in_progress')", 'i', $uid)->get_result()->fetch_assoc();
 $stock = run($link, "SELECT sku, parts_name, quantity FROM parts WHERE parts_status = 'active' AND quantity > 0 ORDER BY parts_name")->get_result()->fetch_all(MYSQLI_ASSOC);
 
 $flash = $_SESSION['flash'] ?? null;
@@ -219,6 +220,12 @@ unset($_SESSION['flash']);
             </div>
             <div class="muted"><?= h($me['name']) ?></div>
         </div>
+
+        <section class="summary-grid" aria-label="Repair summary">
+            <article class="summary-card violet"><span class="summary-icon"><i data-lucide="clipboard-list" width="18"></i></span><span class="summary-label">My active jobs</span><strong><?= number_format((int)$repairSummary['active']) ?></strong><small>Assigned and not yet closed</small></article>
+            <article class="summary-card teal"><span class="summary-icon"><i data-lucide="loader-circle" width="18"></i></span><span class="summary-label">In progress</span><strong><?= number_format((int)$repairSummary['in_progress']) ?></strong><small>Currently being repaired</small></article>
+            <article class="summary-card amber"><span class="summary-icon"><i data-lucide="inbox" width="18"></i></span><span class="summary-label">Available jobs</span><strong><?= number_format(count($available)) ?></strong><small>Waiting to be accepted</small></article>
+        </section>
 
         <?php if ($flash): ?>
             <div class="flash <?= $flash[0] === 'ok' ? '' : 'bad' ?>"><?= h($flash[1]) ?></div>
@@ -266,6 +273,7 @@ unset($_SESSION['flash']);
                         <?php endforeach; ?>
                     </select>
                 </label>
+                <button class="btn ghost filter-clear-button clear-filters-button" type="button" data-clear-repair-filters>Clear</button>
             </form>
 
             <div class="table-wrap">
@@ -363,6 +371,7 @@ const filterForm = $id('filterForm'), fSearch = $id('fSearch');
 let searchTimer;
 fSearch.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => filterForm.submit(), 400); });
 filterForm.querySelector('select').addEventListener('change', () => filterForm.submit());
+filterForm.querySelector('[data-clear-repair-filters]').addEventListener('click', () => { clearTimeout(searchTimer); fSearch.value = ''; filterForm.querySelectorAll('select').forEach(s => s.value = ''); filterForm.requestSubmit(); });
 if (fSearch.value) { fSearch.focus(); fSearch.setSelectionRange(fSearch.value.length, fSearch.value.length); }
 
 /* ----- Open a job: pending = work order form, otherwise read-only details ----- */

@@ -108,3 +108,38 @@
     -moz-appearance: menulist !important;
     appearance: menulist !important;
 }
+
+/* Purchasing page matches the shared navigation shell and module headers. */
+.card > .section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 2px 0 16px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid #edf0f4;
+}
+.card > .section-head > div { min-width: 0; }
+.card > .section-head h2 { margin: 0; color: var(--ink); font-size: 17px; font-weight: 700; }
+.card > .section-head p { margin: 5px 0 0 !important; color: var(--muted); font-size: 12px !important; }
+.card > .section-head > .btn { flex: 0 0 auto; }
+.purchasing-profile { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink); }
+.purchasing-avatar {
+  display: inline-flex;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #1e293b;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+.inventory-table { width: 100%; border-collapse: collapse; }
+.table-wrap { width: 100%; overflow-x: auto; }
+@media (max-width: 620px) {
+  .card > .section-head { align-items: flex-start; }
+  .card > .section-head > .btn { padding: 9px 11px; }
+}

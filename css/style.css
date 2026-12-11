@@ -295,4 +295,31 @@ select.field,select.input { cursor:pointer; }
 .search-input-wrap > .search-icon-button:focus-visible { outline: 3px solid rgba(22,184,198,.28); outline-offset: 1px; }
 .standard-filter-grid > #po-clear,
 .standard-filter-grid > #supplier-clear,
-.standard-filter-grid > [data-clear-inventory-filters] { justify-self: start; }
+.standard-filter-grid > [data-clear-inventory-filters],
+.standard-filter-grid > [data-clear-repair-filters],
+.standard-filter-grid > .clear-filters-button { justify-self: start; }
+.filter-clear-button {
+  border: 1px solid #dce2ea !important;
+  background: #e9edf2 !important;
+  color: #475569 !important;
+  width: 68px;
+  min-width: 68px;
+  height: 42px;
+  padding: 0 16px !important;
+  border-radius: 9px;
+  box-shadow: none !important;
+}
+.filter-clear-button:hover { background: #dfe4ea !important; border-color: #cbd5e1 !important; }
+
+/* Shared summary cards for module overviews. */
+.summary-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin:0 0 18px; }
+.summary-card { min-width:0; padding:16px 18px; border:1px solid var(--line); border-radius:15px; background:#fff; box-shadow:0 7px 20px rgba(20,32,51,.04); display:grid; grid-template-columns:36px minmax(0,1fr); column-gap:10px; align-items:center; }
+.summary-card .summary-icon { grid-row:1 / span 3; width:36px; height:36px; border-radius:11px; display:grid; place-items:center; background:#eeebff; color:#6658dc; }
+.summary-card .summary-label { font-size:11px; color:#758096; font-weight:600; }
+.summary-card strong { grid-column:2; margin-top:2px; color:#172033; font-size:25px; line-height:1.1; letter-spacing:-.05em; }
+.summary-card small { grid-column:2; margin-top:3px; color:#9aa3b3; font-size:10px; }
+.summary-card.amber .summary-icon { background:#fff4df; color:#c18220; }
+.summary-card.teal .summary-icon { background:#e3f6f1; color:#228c76; }
+.summary-card.blue .summary-icon { background:#e9f2ff; color:#5384c8; }
+@media(max-width:900px) { .summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:560px) { .summary-grid { grid-template-columns:1fr; gap:9px; } }

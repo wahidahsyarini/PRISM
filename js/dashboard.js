@@ -176,7 +176,7 @@ window.initializeDashboardHeader = initializeDashboardHeader;
 window.logout = logout;
 
 // Dashboard Metric Cards
-function metric(icon, title, value, description) {
+function metric(icon, title, value, description, valueId, descriptionId) {
 
     return `
         <article class="card metric">
@@ -185,11 +185,11 @@ function metric(icon, title, value, description) {
                 ${escapeHtml(title)}
             </p>
 
-            <p class="value">
+            <p class="value" id="${valueId}">
                 ${escapeHtml(value)}
             </p>
 
-            <p class="text-xs text-slate-500 mt-2">
+            <p class="text-xs text-slate-500 mt-2" id="${descriptionId}">
                 ${escapeHtml(description)}
             </p>
 
@@ -210,28 +210,36 @@ function renderDashboard() {
                 'wrench',
                 'Active Repairs',
                 '—',
-                'Connect the repairs table'
+                'Open and in-progress jobs',
+                'dashboard-active-repairs',
+                'dashboard-active-repairs-note'
             )}
 
             ${metric(
                 'package',
                 'Stock Alerts',
                 '—',
-                'Connect the parts table'
+                'Parts at or below minimum stock',
+                'dashboard-stock-alerts',
+                'dashboard-stock-alerts-note'
             )}
 
             ${metric(
                 'truck',
                 'Pending Purchase Orders',
                 '—',
-                'Connect purchase orders'
+                'Orders waiting to be received',
+                'dashboard-pending-orders',
+                'dashboard-pending-orders-note'
             )}
 
             ${metric(
                 'bar-chart-3',
                 'Sales & Usage',
                 '—',
-                'Awaiting verified sales data'
+                'Recorded sales and repair usage',
+                'dashboard-stock-movements',
+                'dashboard-stock-movements-note'
             )}
 
         </section>
@@ -268,6 +276,35 @@ function renderDashboard() {
     `;
 
     iconRefresh();
+}
+
+async function loadDashboardSummary() {
+    try {
+        const response = await fetch('/prism_prototype/PRISM_PROTOTYPE/api/dashboard-summary.php', {
+            credentials: 'same-origin',
+            cache: 'no-store'
+        });
+        if (!response.ok) return;
+        const result = await response.json();
+        if (!result.success || !result.summary) return;
+
+        const fields = [
+            ['dashboard-active-repairs', result.summary.active_repairs],
+            ['dashboard-stock-alerts', result.summary.stock_alerts],
+            ['dashboard-pending-orders', result.summary.pending_orders],
+            ['dashboard-stock-movements', result.summary.stock_movements]
+        ];
+        fields.forEach(([id, value]) => {
+            const target = document.getElementById(id);
+            if (target) target.textContent = value === null ? '—' : Number(value || 0).toLocaleString();
+        });
+        if (result.summary.pending_orders === null) {
+            const note = document.getElementById('dashboard-pending-orders-note');
+            if (note) note.textContent = 'Not available for this role';
+        }
+    } catch (error) {
+        console.error('Dashboard summary could not be loaded:', error);
+    }
 }
 
 // Logout
@@ -367,6 +404,7 @@ async function bootDashboard() {
         });
 
         renderDashboard();
+        loadDashboardSummary();
 
     } catch (error) {
 
