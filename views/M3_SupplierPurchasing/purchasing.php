@@ -1,0 +1,87 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__ . '/../../config.php';
+
+if (empty($_SESSION['user_id'])) { header('Location: ../../index.php'); exit; }
+
+$role    = strtolower((string)($_SESSION['role'] ?? ''));
+$isAdmin = $role === 'shop admin';
+$isTech  = $role === 'technician';
+
+if (!$isAdmin && !$isTech) {
+    http_response_code(403);
+    exit('Access denied. Purchasing is only available to Shop Admin and Technician.');
+}
+
+$tab = ($_GET['tab'] ?? 'suppliers') === 'orders' ? 'orders' : 'suppliers';
+$displayName = $_SESSION['name'] ?? 'User';
+$initials = '';
+foreach (preg_split('/\s+/', trim($displayName)) as $p) {
+    if ($p !== '') $initials .= strtoupper(substr($p, 0, 1));
+}
+$initials = substr($initials ?: 'U', 0, 3);
+
+$cssVer = @filemtime(__DIR__ . '/../../css/style.css') ?: time();
+$poVer  = @filemtime(__DIR__ . '/../../css/purchasing.css') ?: time();
+$jsVer  = @filemtime(__DIR__ . '/../../js/purchasing.js') ?: time();
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PRISM - Purchasing</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <link rel="stylesheet" href="../../css/style.css?v=<?= $cssVer ?>">
+    <link rel="stylesheet" href="../../css/purchasing.css?v=<?= $poVer ?>">
+    <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js"></script>
+</head>
+<body class="role-<?= $isAdmin ? 'admin' : 'technician' ?>">
+<div class="shell">
+    <aside class="side" aria-label="Primary navigation">
+        <div class="brand text-lg mb-9"><span class="mark">P</span><span class="txt">PRISM</span></div>
+        <div class="session mb-5 px-2">
+            <span class="text-[10px] font-bold tracking-widest text-slate-500">WORKSPACE</span>
+            <div class="mt-1 text-sm text-white font-semibold"><?= htmlspecialchars($_SESSION['role'], ENT_QUOTES) ?></div>
+        </div>
+        <nav id="nav-list" class="flex-1 flex flex-col gap-1">
+            <a class="nav" href="../../dashboard.php"><i data-lucide="layout-dashboard" width="18"></i><span class="txt">Dashboard</span></a>
+            <a class="nav active" href="purchasing.php?tab=<?= $tab ?>"><i data-lucide="truck" width="18"></i><span class="txt">Purchasing</span></a>
+        </nav>
+        <button id="signout-side" class="nav" type="button"><i data-lucide="log-out" width="18"></i><span class="txt">Sign out</span></button>
+    </aside>
+
+    <main class="main">
+        <header class="top">
+            <div>
+                <p class="eyebrow">SUPPLY CHAIN</p>
+                <h1 class="text-3xl font-bold mt-1">Purchasing</h1>
+            </div>
+            <div class="flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-slate-200">
+                <span class="rounded-full bg-slate-800 text-white w-6 h-6 inline-flex items-center justify-center text-xs"><?= htmlspecialchars($initials) ?></span>
+                <span class="text-sm font-semibold"><?= htmlspecialchars($displayName) ?></span>
+            </div>
+        </header>
+
+        <div id="page-flash"></div>
+
+        <div class="tabs">
+            <a class="tab <?= $tab === 'suppliers' ? 'active' : '' ?>" href="purchasing.php?tab=suppliers">Suppliers</a>
+            <a class="tab <?= $tab === 'orders'    ? 'active' : '' ?>" href="purchasing.php?tab=orders">Purchase Orders</a>
+        </div>
+
+        <?php if ($tab === 'suppliers'): ?>
+            <?php include __DIR__ . '/partials/suppliers-tab.php'; ?>
+        <?php else: ?>
+            <?php include __DIR__ . '/partials/orders-tab.php'; ?>
+        <?php endif; ?>
+    </main>
+</div>
+
+<div id="toast-root" aria-live="polite"></div>
+<script>window.PRISM_ROLE = <?= json_encode($isAdmin ? 'admin' : 'technician') ?>;</script>
+<script src="../../js/purchasing.js?v=<?= $jsVer ?>"></script>
+<script>if (window.lucide) lucide.createIcons();</script>
+</body>
+</html>
