@@ -242,7 +242,7 @@ function openUserForm(id = null) {
           <div class="form-group">
             <label class="label" for="u-name">Name <span class="required-mark" aria-hidden="true">*</span></label>
             <input class="field" id="u-name" required
-                   maxlength="100" value="${esc(user?.name)}">
+                   maxlength="100" value="${esc(user?.name)}" placeholder="e.g. Daniel Tan" autocomplete="name">
           </div>
 
           <div class="form-group">
@@ -261,7 +261,7 @@ function openUserForm(id = null) {
           <div class="form-group">
             <label class="label" for="u-username">Username <span class="required-mark" aria-hidden="true">*</span></label>
             <input class="field" id="u-username" required
-                   maxlength="120" placeholder="name@prism"
+                   maxlength="120" placeholder="e.g. daniel@prism"
                    value="${esc(user?.username)}">
           </div>
 
@@ -269,12 +269,13 @@ function openUserForm(id = null) {
             <label class="label" for="u-email">Email <span class="required-mark" aria-hidden="true">*</span></label>
             <input class="field" id="u-email" required
                    type="email" maxlength="150"
+                   placeholder="e.g. daniel@example.com"
                    value="${esc(user?.email)}">
           </div>
 
           <div class="form-group">
             <label class="label" for="u-role">Role Assignment</label>
-            <select class="field" id="u-role">
+            <select class="field" id="u-role" title="Choose the access role for this account">
               ${["Shop Admin", "Technician", "Salesperson"]
                 .map((role) => `
                   <option value="${role}"
@@ -283,11 +284,12 @@ function openUserForm(id = null) {
                   </option>
                 `).join("")}
             </select>
+            <small class="field-hint">The role controls which areas this user can access.</small>
           </div>
 
           <div class="form-group">
             <label class="label" for="u-status">Account Status</label>
-            <select class="field" id="u-status">
+            <select class="field" id="u-status" title="Choose whether this account can sign in">
               <option value="Active"
                 ${!editing || user.status === "Active"
                   ? "selected" : ""}>Active</option>
@@ -295,6 +297,7 @@ function openUserForm(id = null) {
                 ${user?.status === "Inactive"
                   ? "selected" : ""}>Inactive</option>
             </select>
+            <small class="field-hint">Inactive accounts cannot sign in.</small>
           </div>
 
           <p id="form-feedback" class="text-sm text-red-600"

@@ -323,8 +323,8 @@ unset($_SESSION['flash']);
 
         <div class="modal-body">
             <div class="grid-form" style="grid-template-columns:1fr">
-                <label><span>Diagnosis <span class="req">*</span></span><textarea class="input" name="diagnosis" rows="3" required></textarea></label>
-                <label><span>Repair Notes <span class="req">*</span></span><textarea class="input" name="repair_notes" rows="3" required></textarea></label>
+                <label><span>Diagnosis <span class="req">*</span></span><textarea class="input" name="diagnosis" rows="3" placeholder="Describe the fault you found" required></textarea></label>
+                <label><span>Repair Notes <span class="req">*</span></span><textarea class="input" name="repair_notes" rows="3" placeholder="Describe the repair work completed" required></textarea></label>
             </div>
 
             <div class="row-actions" style="justify-content:space-between;margin:18px 0 10px">
@@ -423,7 +423,7 @@ function woAddRow() {
     row.className = 'wo-row';
     row.innerHTML = '<div class="wo-search"><input class="input" placeholder="Search inventory parts" autocomplete="off">' +
                     '<ul class="wo-suggest" hidden></ul><input type="hidden" name="part[]"></div>' +
-                    '<input class="input" name="qty[]" type="number" min="1" value="1">' +
+                    '<input class="input" name="qty[]" type="number" min="1" value="1" placeholder="Qty" title="Enter how many units of this part were used">' +
                     '<button type="button" class="btn secondary">Remove</button><small class="wo-rowerr"></small>';
     const [box, qty, remove] = row.children, [txt, list, sku] = box.children;
 

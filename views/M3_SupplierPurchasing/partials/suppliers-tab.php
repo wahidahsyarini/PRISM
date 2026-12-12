@@ -63,14 +63,14 @@
         </div>
         <form class="grid-form" id="supplier-form" novalidate>
             <input type="hidden" name="id" id="supplier-id">
-            <label><span class="required-label">Company Name <span class="required-mark" aria-hidden="true">*</span></span><input class="input" name="name" id="supplier-name" required maxlength="100"></label>
-            <label><span class="required-label">Contact Person <span class="required-mark" aria-hidden="true">*</span></span><input class="input" name="contact" id="supplier-contact" required maxlength="100"></label>
-            <label><span class="required-label">Email <span class="required-mark" aria-hidden="true">*</span></span><input class="input" type="email" name="email" id="supplier-email" required maxlength="100"></label>
-            <label><span class="required-label">Address <span class="required-mark" aria-hidden="true">*</span></span><input class="input" name="address" id="supplier-address" required maxlength="255"></label>
+            <label><span class="required-label">Company Name <span class="required-mark" aria-hidden="true">*</span></span><input class="input" name="name" id="supplier-name" required maxlength="100" placeholder="e.g. Capitol Telco Supplies"></label>
+            <label><span class="required-label">Contact Person <span class="required-mark" aria-hidden="true">*</span></span><input class="input" name="contact" id="supplier-contact" required maxlength="100" placeholder="Name of your supplier contact"></label>
+            <label><span class="required-label">Email <span class="required-mark" aria-hidden="true">*</span></span><input class="input" type="email" name="email" id="supplier-email" required maxlength="100" placeholder="e.g. sales@example.com"></label>
+            <label><span class="required-label">Address <span class="required-mark" aria-hidden="true">*</span></span><input class="input" name="address" id="supplier-address" required maxlength="255" placeholder="Street, city and postcode"></label>
             
             <!-- Status dropdown -->
             <label>Status
-                <select class="input" name="status" id="supplier-status">
+                <select class="input" name="status" id="supplier-status" title="Inactive suppliers cannot be selected for new purchase orders">
                     <option value="Active">Active</option>
                     <option value="Inactive">Inactive</option>
                 </select>

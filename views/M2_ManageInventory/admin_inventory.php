@@ -774,13 +774,13 @@ $columnCount = $pageRole === 'admin' ? 10 : ($pageRole === 'technician' ? 6 : 7)
                                     <input type="hidden" name="csrf" value="<?= inv_h(inv_csrf()) ?>">
                                     <input type="hidden" name="action" value="use_part">
                                     <input type="hidden" name="part_id" value="<?= (int)$part['parts_id'] ?>">
-                                    <select class="field" name="repair_id" required>
+                                    <select class="field" name="repair_id" required title="Choose the repair job where this part was used">
                                         <option value="">Assigned repair</option>
                                         <?php foreach ($repairs as $repair): ?>
                                         <option value="<?= (int)$repair['repair_id'] ?>">RJ-<?= str_pad((string)$repair['repair_id'], 5, '0', STR_PAD_LEFT) ?> · <?= inv_h($repair['customer_name']) ?></option>
                                         <?php endforeach; ?>
                                     </select>
-                                    <input class="field" type="number" name="quantity" min="1" max="<?= max(1, (int)$part['quantity']) ?>" value="1" required>
+                                    <input class="field" type="number" name="quantity" min="1" max="<?= max(1, (int)$part['quantity']) ?>" value="1" placeholder="Enter quantity used" title="Enter how many units were used" required>
                                     <button class="btn primary sm" <?= ((int)$part['quantity'] < 1 || !$repairs) ? 'disabled' : '' ?>>Use</button>
                                 </form>
                             </td>
@@ -799,8 +799,8 @@ $columnCount = $pageRole === 'admin' ? 10 : ($pageRole === 'technician' ? 6 : 7)
                                     <input type="hidden" name="csrf" value="<?= inv_h(inv_csrf()) ?>">
                                     <input type="hidden" name="action" value="record_sale">
                                     <input type="hidden" name="part_id" value="<?= (int)$part['parts_id'] ?>">
-                                    <input class="field" type="text" name="customer" placeholder="Customer (optional)">
-                                    <input class="field" type="number" name="quantity" min="1" max="<?= max(1, (int)$part['quantity']) ?>" value="1" required>
+                                    <input class="field" type="text" name="customer" placeholder="Customer name (optional)">
+                                    <input class="field" type="number" name="quantity" min="1" max="<?= max(1, (int)$part['quantity']) ?>" value="1" placeholder="Enter quantity sold" title="Enter how many units were sold" required>
                                     <button class="btn primary sm" <?= ((int)$part['quantity'] < 1) ? 'disabled' : '' ?>>Record sale</button>
                                 </form>
                             </td>
@@ -845,7 +845,7 @@ $columnCount = $pageRole === 'admin' ? 10 : ($pageRole === 'technician' ? 6 : 7)
             <input type="hidden" name="action" value="restock">
             <input type="hidden" name="id" value="<?= inv_h($restockPart['parts_id']) ?>">
             <label><span class="required-label">Quantity to add <span class="required-mark" aria-hidden="true">*</span></span>
-                <input class="input" type="number" name="quantity" min="1" step="1" value="1" required autofocus>
+                <input class="input" type="number" name="quantity" min="1" step="1" value="1" placeholder="Enter quantity to add" title="Enter a whole number greater than zero" required autofocus>
             </label>
             <div class="form-actions">
                 <a class="btn ghost" href="<?= inv_h(basename(__FILE__)) ?>">Cancel</a>
@@ -877,11 +877,11 @@ $columnCount = $pageRole === 'admin' ? 10 : ($pageRole === 'technician' ? 6 : 7)
             <input type="hidden" name="id" value="<?= inv_h($edit['parts_id'] ?? '') ?>">
 
             <label><span class="required-label">SKU <span class="required-mark" aria-hidden="true">*</span></span>
-                <input class="input" name="sku" value="<?= inv_h($oldInput['sku'] ?? ($edit['sku'] ?? '')) ?>" required>
+                <input class="input" name="sku" value="<?= inv_h($oldInput['sku'] ?? ($edit['sku'] ?? '')) ?>" placeholder="e.g. PR-IP14-DSP" required>
             </label>
 
             <label><span class="required-label">Part name <span class="required-mark" aria-hidden="true">*</span></span>
-                <input class="input" name="name" value="<?= inv_h($oldInput['name'] ?? ($edit['parts_name'] ?? '')) ?>" required>
+                <input class="input" name="name" value="<?= inv_h($oldInput['name'] ?? ($edit['parts_name'] ?? '')) ?>" placeholder="e.g. iPhone 14 display" required>
             </label>
 
             <label><span class="required-label">Category <span class="required-mark" aria-hidden="true">*</span></span>
@@ -899,7 +899,7 @@ $columnCount = $pageRole === 'admin' ? 10 : ($pageRole === 'technician' ? 6 : 7)
             </label>
 
             <label><span class="required-label">Brand <span class="required-mark" aria-hidden="true">*</span></span>
-                <input class="input" name="brand" required value="<?= inv_h($oldInput['brand'] ?? ($edit['parts_brand'] ?? '')) ?>">
+                <input class="input" name="brand" required value="<?= inv_h($oldInput['brand'] ?? ($edit['parts_brand'] ?? '')) ?>" placeholder="e.g. Apple">
             </label>
 
             <div class="device-field">
@@ -922,15 +922,18 @@ $columnCount = $pageRole === 'admin' ? 10 : ($pageRole === 'technician' ? 6 : 7)
             </div>
 
             <label><span class="required-label">Price (RM) <span class="required-mark" aria-hidden="true">*</span></span>
-                <input class="input" type="number" step=".01" min="0" name="price" required value="<?= inv_h($oldInput['price'] ?? ($edit['parts_price'] ?? '0.00')) ?>">
+                <input class="input" type="number" step=".01" min="0" name="price" required value="<?= inv_h($oldInput['price'] ?? ($edit['parts_price'] ?? '0.00')) ?>" placeholder="Enter price in RM" title="Enter a price of zero or more in Malaysian ringgit">
+                <small class="field-hint">Unit price in Malaysian ringgit.</small>
             </label>
 
             <label><span class="required-label">Quantity <span class="required-mark" aria-hidden="true">*</span></span>
-                <input class="input" type="number" min="0" name="quantity" required value="<?= inv_h($oldInput['quantity'] ?? ($edit['quantity'] ?? 0)) ?>">
+                <input class="input" type="number" min="0" name="quantity" required value="<?= inv_h($oldInput['quantity'] ?? ($edit['quantity'] ?? 0)) ?>" placeholder="Enter units currently in stock" title="Enter a whole number of units in stock">
+                <small class="field-hint">How many units are currently on hand.</small>
             </label>
 
             <label><span class="required-label">Minimum stock <span class="required-mark" aria-hidden="true">*</span></span>
-                <input class="input" type="number" min="0" name="minimum_stock" required value="<?= inv_h($oldInput['minimum_stock'] ?? ($edit['minimum_stock'] ?? 5)) ?>">
+                <input class="input" type="number" min="0" name="minimum_stock" required value="<?= inv_h($oldInput['minimum_stock'] ?? ($edit['minimum_stock'] ?? 5)) ?>" placeholder="Set the low-stock alert level" title="The system marks stock at or below this quantity as low">
+                <small class="field-hint">The system flags stock at or below this number.</small>
             </label>
 
             <div class="form-actions">

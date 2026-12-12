@@ -77,11 +77,12 @@
             </label>
             
             <label>Expected Delivery
-                <input class="input" type="date" name="expected_date" id="po-expected">
+                <input class="input" type="date" name="expected_date" id="po-expected" title="Choose the date you expect the supplier to deliver">
+                <span class="field-hint">Choose the expected supplier delivery date.</span>
             </label>
             
             <label style="grid-column:1/-1;">Remark
-                <textarea class="input" name="purchase_remark" id="po-remark" rows="2" maxlength="500"></textarea>
+                <textarea class="input" name="purchase_remark" id="po-remark" rows="2" maxlength="500" placeholder="Optional: add delivery notes or other details"></textarea>
             </label>
             
             <div class="po-items" style="grid-column:1/-1;">
@@ -105,8 +106,8 @@
 <template id="po-item-template">
     <div class="po-item-row">
         <!-- This ID/class is what the JS looks for -->
-        <select class="input po-item-part" name="part_id[]" required></select>
-        <input class="input po-item-qty" type="number" name="quantity[]" min="1" value="1" required>
+        <select class="input po-item-part" name="part_id[]" required title="Choose the part to order"></select>
+        <input class="input po-item-qty" type="number" name="quantity[]" min="1" value="1" placeholder="Qty" title="Enter the quantity to order" required>
         <button type="button" class="icon-btn delete js-remove-po-item" title="Remove"><i data-lucide="trash-2" width="15"></i></button>
     </div>
 </template>

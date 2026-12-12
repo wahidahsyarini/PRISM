@@ -176,10 +176,11 @@ window.initializeDashboardHeader = initializeDashboardHeader;
 window.logout = logout;
 
 // Dashboard Metric Cards
-function metric(icon, title, value, description, valueId, descriptionId) {
-
+function metric(icon, title, value, description, valueId, descriptionId, href = '') {
+    const tag = href ? 'a' : 'article';
+    const linkAttrs = href ? `href="${href}" aria-label="View ${escapeHtml(title.toLowerCase())}"` : '';
     return `
-        <article class="card metric">
+        <${tag} class="card metric dashboard-metric${href ? ' is-link' : ''}" ${linkAttrs}>
 
             <p class="text-sm text-slate-500 font-semibold">
                 ${escapeHtml(title)}
@@ -193,9 +194,9 @@ function metric(icon, title, value, description, valueId, descriptionId) {
                 ${escapeHtml(description)}
             </p>
 
-            <i data-lucide="${icon}" width="40"></i>
+            <span class="dashboard-metric-icon"><i data-lucide="${icon}" width="21" height="21"></i></span>
 
-        </article>
+        </${tag}>
     `;
 }
 
@@ -204,7 +205,7 @@ function renderDashboard() {
 
     $('#page-content').innerHTML = `
 
-        <section class="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <section class="dashboard-metrics" aria-label="Workspace summary">
 
             ${metric(
                 'wrench',
@@ -212,7 +213,8 @@ function renderDashboard() {
                 '—',
                 'Open and in-progress jobs',
                 'dashboard-active-repairs',
-                'dashboard-active-repairs-note'
+                'dashboard-active-repairs-note',
+                '/prism_prototype/PRISM_PROTOTYPE/views/M4_ManageRepairJob/' + repairPageForRole(activeUser?.role)
             )}
 
             ${metric(
@@ -221,7 +223,8 @@ function renderDashboard() {
                 '—',
                 'Parts at or below minimum stock',
                 'dashboard-stock-alerts',
-                'dashboard-stock-alerts-note'
+                'dashboard-stock-alerts-note',
+                '/prism_prototype/PRISM_PROTOTYPE/views/M2_ManageInventory/' + inventoryPageForRole(activeUser?.role)
             )}
 
             ${metric(
@@ -230,52 +233,71 @@ function renderDashboard() {
                 '—',
                 'Orders waiting to be received',
                 'dashboard-pending-orders',
-                'dashboard-pending-orders-note'
+                'dashboard-pending-orders-note',
+                PERMISSIONS[activeUser?.role]?.purchasing ? '/prism_prototype/PRISM_PROTOTYPE/views/M3_SupplierPurchasing/purchasing.php?tab=orders' : ''
             )}
 
             ${metric(
                 'bar-chart-3',
-                'Sales & Usage',
+                'Stock activity',
                 '—',
-                'Recorded sales and repair usage',
+                'Sales and repair usage recorded',
                 'dashboard-stock-movements',
-                'dashboard-stock-movements-note'
+                'dashboard-stock-movements-note',
+                '/prism_prototype/PRISM_PROTOTYPE/views/M2_ManageInventory/' + inventoryPageForRole(activeUser?.role)
             )}
 
         </section>
 
-        <section class="grid xl:grid-cols-5 gap-5 mt-5">
+        <section class="dashboard-insights-grid" aria-label="Operational insights">
+            <article class="card dashboard-panel repair-queue-panel">
+                <div class="dashboard-panel-head">
+                    <div><p class="dashboard-kicker">REPAIR WORKFLOW</p><h2>Repair queue</h2><p class="dashboard-panel-subtitle" id="repair-queue-summary">Loading current workload…</p></div>
+                    <a class="dashboard-text-link" href="/prism_prototype/PRISM_PROTOTYPE/views/M4_ManageRepairJob/${repairPageForRole(activeUser?.role)}">Open repairs <i data-lucide="arrow-up-right" width="15"></i></a>
+                </div>
+                <div class="dashboard-queue-stats" id="dashboard-repair-stats"></div>
+                <div class="dashboard-filter-tabs" role="group" aria-label="Filter repair queue">
+                    <button type="button" class="is-active" data-repair-filter="all">All active</button>
+                    <button type="button" data-repair-filter="pending">Pending</button>
+                    <button type="button" data-repair-filter="in_progress">In progress</button>
+                </div>
+                <div class="dashboard-list" id="dashboard-repair-list" aria-live="polite"><p class="dashboard-empty">Loading repair jobs…</p></div>
+            </article>
 
-            <div class="card xl:col-span-3 p-5">
-
-                <h2 class="font-bold">
-                    Repair queue
-                </h2>
-
-                <p class="text-sm text-slate-500 mt-3">
-                    Repair records will appear here
-                    after database integration.
-                </p>
-
-            </div>
-
-            <div class="card xl:col-span-2 p-5">
-
-                <h2 class="font-bold">
-                    Low stock watch
-                </h2>
-
-                <p class="text-sm text-slate-500 mt-3">
-                    Inventory alerts will appear here
-                    after database integration.
-                </p>
-
-            </div>
-
+            <article class="card dashboard-panel stock-watch-panel">
+                <div class="dashboard-panel-head">
+                    <div><p class="dashboard-kicker">INVENTORY HEALTH</p><h2>Stock to watch</h2><p class="dashboard-panel-subtitle" id="dashboard-stock-summary">Checking stock levels…</p></div>
+                    <a class="dashboard-text-link" href="/prism_prototype/PRISM_PROTOTYPE/views/M2_ManageInventory/${inventoryPageForRole(activeUser?.role)}">Open inventory <i data-lucide="arrow-up-right" width="15"></i></a>
+                </div>
+                <div class="dashboard-stock-meter" id="dashboard-stock-meter"></div>
+                <div class="dashboard-list" id="dashboard-stock-list" aria-live="polite"><p class="dashboard-empty">Loading stock alerts…</p></div>
+                <div class="dashboard-insight-callout" id="dashboard-insight-callout"></div>
+            </article>
         </section>
     `;
 
+    document.querySelectorAll('[data-repair-filter]').forEach(button => {
+        button.addEventListener('click', () => {
+            document.querySelectorAll('[data-repair-filter]').forEach(item => item.classList.toggle('is-active', item === button));
+            const filter = button.dataset.repairFilter;
+            document.querySelectorAll('[data-repair-status]').forEach(row => {
+                row.hidden = filter !== 'all' && row.dataset.repairStatus !== filter;
+            });
+            const visibleRows = [...document.querySelectorAll('[data-repair-status]')].filter(row => !row.hidden);
+            const empty = document.querySelector('#dashboard-repair-list .dashboard-empty-filter');
+            if (empty) empty.hidden = visibleRows.length > 0;
+        });
+    });
+
     iconRefresh();
+}
+
+function inventoryPageForRole(role) {
+    return role === 'Technician' ? 'technician_inventory.php' : role === 'Salesperson' ? 'salesperson_inventory.php' : 'admin_inventory.php';
+}
+
+function repairPageForRole(role) {
+    return role === 'Technician' ? 'repairs_technician.php' : role === 'Salesperson' ? 'repairs_salesperson.php' : 'repairs_admin.php';
 }
 
 async function loadDashboardSummary() {
@@ -298,6 +320,57 @@ async function loadDashboardSummary() {
             const target = document.getElementById(id);
             if (target) target.textContent = value === null ? '—' : Number(value || 0).toLocaleString();
         });
+        const statuses = result.summary.repair_statuses || { pending: 0, in_progress: 0 };
+        const pending = Number(statuses.pending || 0);
+        const inProgress = Number(statuses.in_progress || 0);
+        const activeTotal = pending + inProgress;
+        const queueSummary = document.getElementById('repair-queue-summary');
+        if (queueSummary) queueSummary.textContent = activeTotal ? `${activeTotal} active ${activeTotal === 1 ? 'job' : 'jobs'} need attention` : 'No active repairs right now';
+        const stats = document.getElementById('dashboard-repair-stats');
+        if (stats) stats.innerHTML = `
+            <div class="queue-stat"><span>Pending</span><strong>${pending.toLocaleString()}</strong></div>
+            <div class="queue-stat"><span>In progress</span><strong>${inProgress.toLocaleString()}</strong></div>
+            ${activeUser?.role === 'Technician' ? `<div class="queue-stat available"><span>Available to claim</span><strong>${Number(result.summary.available_repairs || 0).toLocaleString()}</strong></div>` : ''}
+        `;
+        const repairList = document.getElementById('dashboard-repair-list');
+        if (repairList) {
+            const jobs = result.summary.recent_repairs || [];
+            repairList.innerHTML = jobs.length ? jobs.map(job => {
+                const status = String(job.repair_status || 'pending').toLowerCase();
+                const label = status === 'in_progress' ? 'In progress' : 'Pending';
+                return `<a class="dashboard-list-row" data-repair-status="${escapeHtml(status)}" href="/prism_prototype/PRISM_PROTOTYPE/views/M4_ManageRepairJob/${repairPageForRole(activeUser?.role)}"><span class="dashboard-row-icon repair"><i data-lucide="wrench" width="16"></i></span><span class="dashboard-row-main"><strong>RPR-${escapeHtml(job.repair_id)}</strong><small>${escapeHtml(job.customer_name)} · ${escapeHtml(job.phone_model)}</small></span><span class="dashboard-status ${status}">${label}</span></a>`;
+            }).join('') + '<p class="dashboard-empty-filter" hidden>No jobs in this status.</p>' : '<p class="dashboard-empty">The repair queue is clear. New active jobs will show here.</p>';
+        }
+        const totalParts = Number(result.summary.total_parts || 0);
+        const outOfStock = Number(result.summary.out_of_stock || 0);
+        const alertCount = Number(result.summary.stock_alerts || 0);
+        const stockSummary = document.getElementById('dashboard-stock-summary');
+        if (stockSummary) stockSummary.textContent = alertCount ? `${alertCount} ${alertCount === 1 ? 'part is' : 'parts are'} at or below minimum stock` : 'All tracked parts are above minimum stock';
+        const meter = document.getElementById('dashboard-stock-meter');
+        if (meter) {
+            const healthy = Math.max(0, totalParts - alertCount);
+            const healthyPercent = totalParts ? Math.round(healthy / totalParts * 100) : 100;
+            const outPercent = totalParts ? outOfStock / totalParts * 100 : 0;
+            const alertPercent = totalParts ? Math.max(0, alertCount - outOfStock) / totalParts * 100 : 0;
+            meter.innerHTML = `<div class="stock-meter-track" role="img" aria-label="${healthy} healthy, ${alertCount - outOfStock} low, ${outOfStock} out of stock"><span class="healthy" style="width:${healthyPercent}%"></span><span class="low" style="width:${alertPercent}%"></span><span class="out" style="width:${outPercent}%"></span></div><div class="stock-meter-legend"><span><i class="healthy"></i>${healthy} healthy</span><span><i class="low"></i>${Math.max(0, alertCount - outOfStock)} low</span><span><i class="out"></i>${outOfStock} out</span></div>`;
+        }
+        const stockList = document.getElementById('dashboard-stock-list');
+        if (stockList) {
+            const parts = result.summary.low_stock_parts || [];
+            stockList.innerHTML = parts.length ? parts.map(part => {
+                const qty = Number(part.quantity || 0);
+                const status = qty <= 0 ? 'Out of stock' : 'Low stock';
+                return `<a class="dashboard-list-row stock-row" href="/prism_prototype/PRISM_PROTOTYPE/views/M2_ManageInventory/${inventoryPageForRole(activeUser?.role)}"><span class="dashboard-row-icon stock"><i data-lucide="package" width="16"></i></span><span class="dashboard-row-main"><strong>${escapeHtml(part.parts_name)}</strong><small>${escapeHtml(part.sku)} · minimum ${escapeHtml(part.minimum_stock)}</small></span><span class="dashboard-stock-quantity ${qty <= 0 ? 'out' : 'low'}">${qty} left</span></a>`;
+            }).join('') : '<p class="dashboard-empty">Good news: every part is above its minimum stock level.</p>';
+        }
+        const insight = document.getElementById('dashboard-insight-callout');
+        if (insight) {
+            insight.classList.toggle('is-good', !alertCount);
+            if (outOfStock) insight.innerHTML = `<i data-lucide="circle-alert" width="17"></i><span><strong>Restock priority:</strong> ${outOfStock} ${outOfStock === 1 ? 'part is' : 'parts are'} out of stock.</span>`;
+            else if (alertCount) insight.innerHTML = `<i data-lucide="trending-down" width="17"></i><span><strong>Keep an eye on stock:</strong> ${alertCount} ${alertCount === 1 ? 'part is' : 'parts are'} at its minimum level.</span>`;
+            else insight.innerHTML = `<i data-lucide="circle-check" width="17"></i><span><strong>Stock looks healthy.</strong> No restock action is needed right now.</span>`;
+        }
+        iconRefresh();
         if (result.summary.pending_orders === null) {
             const note = document.getElementById('dashboard-pending-orders-note');
             if (note) note.textContent = 'Not available for this role';

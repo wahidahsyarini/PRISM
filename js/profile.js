@@ -30,7 +30,7 @@
 }
 .profile-modal {
   background: #fff;
-  width: min(960px, 100%);
+  width: min(650px, 100%);
   max-height: calc(100dvh - 32px);
   border-radius: 18px;
   display: flex; flex-direction: column; overflow: hidden;
@@ -40,14 +40,14 @@
 .profile-header {
   flex-shrink: 0;
   display: flex; align-items: center; justify-content: space-between;
-  padding: 24px 28px 22px;
+  padding: 18px 22px;
   border-bottom: 1px solid #e5e9f1;
 }
-.profile-header h2 { font-size: 22px; font-weight: 700; margin: 0; }
+.profile-header h2 { font-size: 20px; font-weight: 700; margin: 0; }
 .profile-close { border: 0; background: transparent; color: #526580; cursor: pointer; padding: 4px; border-radius: 8px; display: inline-flex; }
 .profile-close:hover { background: #f1f5f9; }
 .profile-form-wrap { display: flex; flex-direction: column; min-height: 0; flex: 1; }
-.profile-body { flex: 1; min-height: 0; overflow-y: auto; padding: 26px 28px 30px; overscroll-behavior: contain; }
+.profile-body { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 22px 22px; overscroll-behavior: contain; }
 .profile-identity { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
 .profile-avatar {
   width: 62px; height: 62px; border-radius: 50%; flex-shrink: 0;
@@ -58,30 +58,31 @@
 .profile-name { font-size: 19px; font-weight: 700; margin: 0; }
 .profile-username { font-size: 16px; color: #5b6b80; margin: 4px 0 0; }
 .profile-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 32px; margin: 0 0 18px; }
-.profile-facts dt { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
-.profile-facts dd { font-size: 16px; margin: 0; color: #1e293b; }
+.profile-facts dt { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+.profile-facts dd { font-size: 14px; margin: 0; color: #1e293b; }
 .profile-pill { display: inline-block; padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; }
 .profile-pill.is-active { background: #dcfce7; color: #15803d; }
 .profile-pill.is-inactive { background: #fee2e2; color: #b91c1c; }
-.profile-group { margin-top: 16px; }
+.profile-group { margin-top: 13px; }
 .profile-group.hidden { display: none; }
-.profile-label { display: block; font-size: 14px; font-weight: 700; color: #526580; margin-bottom: 9px; }
+.profile-label { display: block; font-size: 13px; font-weight: 700; color: #526580; margin-bottom: 6px; }
 .profile-input {
-  width: 100%; height: 56px; padding: 0 16px;
-  border: 1px solid #dbe1ea; border-radius: 10px; background: #fff;
-  font: inherit; font-size: 18px; color: #0f172a;
+  display: block; width: 100%; height: 42px; min-height: 42px; padding: 0 12px;
+  border: 1px solid #d7e0eb; border-radius: 9px; background: #fff;
+  font: 400 13px "DM Sans", system-ui, sans-serif; color: #243449;
 }
-.profile-input:focus { outline: none; border-color: #13b8c6; box-shadow: 0 0 0 3px rgba(19, 184, 198, .18); }
+.profile-input:focus { outline: none; border-color: #16b8c6; box-shadow: 0 0 0 3px rgba(22, 184, 198, .15); }
 .profile-input.invalid { border-color: #dc2626; background: #fff7f7; }
-.profile-input::placeholder { color: #94a3b8; font-size: 15px; }
+.profile-input::placeholder { color: #98a5b6; font-size: 13px; }
+.profile-hint { display: block; margin-top: 5px; color: #8794a7; font-size: 11px; line-height: 1.4; }
 .profile-footer {
   flex-shrink: 0;
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 26px 28px;
+  padding: 16px 22px;
   border-top: 1px solid #e5e9f1; background: #fff;
 }
 .profile-footer-right { display: flex; gap: 10px; }
-.profile-btn { min-height: 50px; padding: 0 18px; border: 0; border-radius: 10px; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+.profile-btn { min-height: 42px; padding: 0 14px; border: 0; border-radius: 9px; font: 600 13px "DM Sans", system-ui, sans-serif; cursor: pointer; }
 .profile-btn:disabled { opacity: .65; cursor: wait; }
 .profile-btn.danger { background: #d94646; color: #fff; }
 .profile-btn.danger:hover { background: #c53838; }
@@ -92,6 +93,14 @@
 @media (max-width: 640px) {
   .profile-facts { grid-template-columns: 1fr; }
   .profile-header, .profile-body, .profile-footer { padding-left: 18px; padding-right: 18px; }
+}
+@media (max-width: 480px) {
+  #profile-root.profile-bg { align-items: flex-start; padding: 10px; }
+  .profile-modal { max-height: calc(100dvh - 20px); border-radius: 14px; }
+  .profile-identity { margin-bottom: 16px; }
+  .profile-avatar { width: 48px; height: 48px; font-size: 17px; }
+  .profile-footer { flex-wrap: wrap; }
+  .profile-footer-right { margin-left: auto; }
 }
 
 /* Messages under fields and pop-up notifications (used by the Profile window) */
@@ -187,11 +196,12 @@
     if (first && byId(`pf-${first}`)) byId(`pf-${first}`).focus();
   }
 
-  function field(id, label, type, value, extra = "") {
+  function field(id, label, type, value, extra = "", hint = "") {
     return `
       <div class="profile-group" id="pf-group-${id}">
         <label class="profile-label" for="pf-${id}">${label}</label>
         <input class="profile-input" id="pf-${id}" type="${type}" value="${esc(value)}" ${extra}>
+        <small class="profile-hint">${esc(hint)}</small>
         <p class="field-error" id="pf-err-${id}" role="alert"></p>
       </div>`;
   }
@@ -202,7 +212,7 @@
     root.innerHTML = `
       <section class="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-title">
         <header class="profile-header">
-          <h2 id="profile-title">Profile</h2>
+          <div><h2 id="profile-title">Profile</h2><p class="profile-hint">Update your details below. Changing your password is optional.</p></div>
           <button type="button" class="profile-close" id="profile-close" aria-label="Close"><i data-lucide="x" width="26"></i></button>
         </header>
 
@@ -223,11 +233,11 @@
               <div><dt>Permissions</dt><dd>${esc(profile.permissions)}</dd></div>
             </dl>
 
-            ${field("name", "Display name", "text", profile.name, 'maxlength="100" autocomplete="name"')}
-            ${field("initials", "Avatar initials", "text", profile.initials, 'maxlength="3" autocomplete="off"')}
-            ${field("new_password", "Reset Password", "password", "", 'autocomplete="new-password" placeholder="Leave blank to keep your current password"')}
-            ${field("confirm_password", "Confirm Password", "password", "", 'autocomplete="new-password"')}
-            ${field("current_password", "Current Password", "password", "", 'autocomplete="current-password" placeholder="Required to change your password"')}
+            ${field("name", 'Display name <span class="required-mark" aria-hidden="true">*</span>', "text", profile.name, 'maxlength="100" autocomplete="name" placeholder="Enter your display name"', "This name appears in the workspace header.")}
+            ${field("initials", "Avatar initials", "text", profile.initials, 'maxlength="3" autocomplete="off" placeholder="1–3 letters, e.g. DT"', "Use up to 3 letters; the avatar preview updates as you type.")}
+            ${field("new_password", "Reset Password", "password", "", 'autocomplete="new-password" placeholder="At least 8 characters"', "Leave blank to keep your current password.")}
+            ${field("confirm_password", "Confirm Password", "password", "", 'autocomplete="new-password" placeholder="Enter the new password again"', "Must match the new password above.")}
+            ${field("current_password", "Current Password", "password", "", 'autocomplete="current-password" placeholder="Enter your current password"', "Required only when changing your password.")}
           </div>
 
           <footer class="profile-footer">
