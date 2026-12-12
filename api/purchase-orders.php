@@ -95,9 +95,14 @@ $action = $input['action'] ?? '';
 function resolveItems(mysqli $link, array $raw, float &$total): array {
     $clean = [];
     foreach ($raw as $row) {
-        $pid = (int)($row['parts_id'] ?? 0);
-        $qty = (int)($row['quantity'] ?? 0);
-        if ($pid <= 0 || $qty <= 0) continue;
+        if (!is_array($row)) {
+            reply(422, ['success' => false, 'message' => 'Each order row must include a part and a valid quantity.']);
+        }
+        $pid = filter_var($row['parts_id'] ?? null, FILTER_VALIDATE_INT);
+        $qty = filter_var($row['quantity'] ?? null, FILTER_VALIDATE_INT);
+        if ($pid === false || $pid === null || $pid <= 0 || $qty === false || $qty === null || $qty <= 0) {
+            reply(422, ['success' => false, 'message' => 'Each part quantity must be a whole number greater than zero.']);
+        }
         $stmt = mysqli_prepare($link, 'SELECT parts_price FROM parts WHERE parts_id = ? LIMIT 1');
         mysqli_stmt_bind_param($stmt, 'i', $pid);
         mysqli_stmt_execute($stmt);
@@ -155,6 +160,82 @@ if ($action === 'create') {
     } catch (Throwable $e) {
         try { mysqli_rollback($link); } catch (Throwable $ignored) {}
         reply(500, ['success' => false, 'message' => 'Unable to create purchase order.']);
+    }
+}
+
+if ($action === 'update') {
+    if (!$isAdmin) reply(403, ['success' => false, 'message' => 'Only Shop Admin can edit purchase orders.']);
+    $id         = (int)($input['id'] ?? 0);
+    $supplierId = (int)($input['supplier_id'] ?? 0);
+    $expected   = trim((string)($input['expected_date'] ?? ''));
+    $remark     = trim((string)($input['purchase_remark'] ?? ''));
+    $itemsRaw   = is_array($input['items'] ?? null) ? $input['items'] : [];
+    if ($id <= 0) reply(422, ['success' => false, 'message' => 'Purchase order ID is required.']);
+    if ($supplierId <= 0) reply(422, ['success' => false, 'message' => 'Choose a supplier.']);
+
+    $total = 0.0;
+    $clean = resolveItems($link, $itemsRaw, $total);
+    if (!$clean) reply(422, ['success' => false, 'message' => 'Add at least one part with quantity greater than zero.']);
+    $expectedForDb = $expected !== '' ? $expected : null;
+
+    try {
+        mysqli_begin_transaction($link);
+
+        $stmt = mysqli_prepare($link, 'SELECT purchase_status FROM purchase_orders WHERE purchase_id = ? FOR UPDATE');
+        mysqli_stmt_bind_param($stmt, 'i', $id);
+        mysqli_stmt_execute($stmt);
+        $order = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+        mysqli_stmt_close($stmt);
+        if (!$order) {
+            mysqli_rollback($link);
+            reply(404, ['success' => false, 'message' => 'Purchase order not found.']);
+        }
+        if (strtolower((string)$order['purchase_status']) !== 'pending') {
+            mysqli_rollback($link);
+            reply(409, ['success' => false, 'message' => 'Only pending purchase orders can be edited.']);
+        }
+
+        $stmt = mysqli_prepare($link, 'SELECT supplier_status FROM supplier WHERE supplier_id = ? LIMIT 1');
+        mysqli_stmt_bind_param($stmt, 'i', $supplierId);
+        mysqli_stmt_execute($stmt);
+        $supplier = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+        mysqli_stmt_close($stmt);
+        if (!$supplier) {
+            mysqli_rollback($link);
+            reply(422, ['success' => false, 'message' => 'Supplier not found.']);
+        }
+        if (strtolower((string)$supplier['supplier_status']) !== 'active') {
+            mysqli_rollback($link);
+            reply(422, ['success' => false, 'message' => 'Choose an active supplier.']);
+        }
+
+        $stmt = mysqli_prepare($link,
+            'UPDATE purchase_orders
+             SET supplier_id = ?, expected_date = ?, purchase_remark = ?, purchase_total_amount = ?
+             WHERE purchase_id = ?');
+        mysqli_stmt_bind_param($stmt, 'issdi', $supplierId, $expectedForDb, $remark, $total, $id);
+        mysqli_stmt_execute($stmt);
+        mysqli_stmt_close($stmt);
+
+        $stmt = mysqli_prepare($link, 'DELETE FROM purchase_orders_items WHERE purchase_id = ?');
+        mysqli_stmt_bind_param($stmt, 'i', $id);
+        mysqli_stmt_execute($stmt);
+        mysqli_stmt_close($stmt);
+
+        $stmt = mysqli_prepare($link,
+            'INSERT INTO purchase_orders_items (purchase_id, parts_id, quantity) VALUES (?, ?, ?)');
+        foreach ($clean as $item) {
+            mysqli_stmt_bind_param($stmt, 'iii', $id, $item['parts_id'], $item['quantity']);
+            mysqli_stmt_execute($stmt);
+        }
+        mysqli_stmt_close($stmt);
+
+        mysqli_commit($link);
+        reply(200, ['success' => true, 'message' => 'Purchase order updated.', 'id' => $id]);
+    } catch (Throwable $error) {
+        try { mysqli_rollback($link); } catch (Throwable $ignored) {}
+        error_log('Purchase order update failed: ' . $error->getMessage());
+        reply(500, ['success' => false, 'message' => 'Unable to update purchase order. No changes were saved.']);
     }
 }
 

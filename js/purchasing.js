@@ -410,7 +410,8 @@
     let total = 0;
     $$('.po-item-row', poList || document).forEach(row => {
       const sel = row.querySelector('.po-item-part');
-      const qty = parseInt(row.querySelector('.po-item-qty').value, 10) || 0;
+      const rawQty = Number(row.querySelector('.po-item-qty').value);
+      const qty = Number.isSafeInteger(rawQty) && rawQty > 0 ? rawQty : 0;
       const price = parseFloat(sel.selectedOptions[0]?.dataset.price || '0') || 0;
       total += price * qty;
     });
@@ -432,14 +433,23 @@
     
     sel.innerHTML = html;
     if (preselect) sel.value = String(preselect);
-    row.querySelector('.po-item-qty').value = qty;
+    const quantityInput = row.querySelector('.po-item-qty');
+    quantityInput.value = qty;
+    const validateQuantity = () => {
+      const value = Number(quantityInput.value);
+      const valid = Number.isSafeInteger(value) && value >= 1;
+      quantityInput.setCustomValidity(valid ? '' : 'Enter a whole number greater than zero.');
+      quantityInput.setAttribute('aria-invalid', valid ? 'false' : 'true');
+      return valid;
+    };
+    validateQuantity();
     poList.appendChild(node);
     
     if (window.lucide) lucide.createIcons();
     
     row.querySelector('.js-remove-po-item').addEventListener('click', () => { row.remove(); refreshRemoveButtons(); recalcTotal(); });
     sel.addEventListener('change', recalcTotal);
-    row.querySelector('.po-item-qty').addEventListener('input', recalcTotal);
+    quantityInput.addEventListener('input', () => { validateQuantity(); recalcTotal(); });
     
     refreshRemoveButtons();
     recalcTotal();
@@ -523,15 +533,26 @@
       return;
     }
 
-    const items = $$('.po-item-row', poList).map(row => ({
-      parts_id: parseInt(row.querySelector('.po-item-part').value, 10) || 0,
-      quantity: parseInt(row.querySelector('.po-item-qty').value, 10) || 0
-    })).filter(i => i.parts_id > 0 && i.quantity > 0);
-
-    if (!items.length) {
-      $('#po-form-error').textContent = 'Add at least one part with quantity > 0.';
+    const rows = $$('.po-item-row', poList);
+    const invalidRow = rows.find(row => {
+      const partId = Number(row.querySelector('.po-item-part').value);
+      const quantity = Number(row.querySelector('.po-item-qty').value);
+      return !Number.isSafeInteger(partId) || partId < 1 || !Number.isSafeInteger(quantity) || quantity < 1;
+    });
+    if (invalidRow) {
+      const partSelect = invalidRow.querySelector('.po-item-part');
+      const quantityInput = invalidRow.querySelector('.po-item-qty');
+      $('#po-form-error').textContent = Number(quantityInput.value) < 1 || !Number.isInteger(Number(quantityInput.value))
+        ? 'Each part quantity must be a whole number greater than zero.'
+        : 'Choose a part for every order row.';
+      (Number(quantityInput.value) < 1 || !Number.isInteger(Number(quantityInput.value)) ? quantityInput : partSelect).focus();
       return;
     }
+
+    const items = rows.map(row => ({
+      parts_id: Number(row.querySelector('.po-item-part').value),
+      quantity: Number(row.querySelector('.po-item-qty').value)
+    }));
     
     const payload = {
       action: id ? 'update' : 'create',

@@ -107,7 +107,7 @@
     <div class="po-item-row">
         <!-- This ID/class is what the JS looks for -->
         <select class="input po-item-part" name="part_id[]" required title="Choose the part to order"></select>
-        <input class="input po-item-qty" type="number" name="quantity[]" min="1" value="1" placeholder="Qty" title="Enter the quantity to order" required>
+        <input class="input po-item-qty" type="number" name="quantity[]" min="1" step="1" value="1" placeholder="Qty" title="Enter a whole number greater than zero" required>
         <button type="button" class="icon-btn delete js-remove-po-item" title="Remove"><i data-lucide="trash-2" width="15"></i></button>
     </div>
 </template>
